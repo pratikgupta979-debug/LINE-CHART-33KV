@@ -70,6 +70,8 @@ ol.pts li.ed{background:var(--rd2)}
 body:not([data-tab=pts]):not([data-tab=lc]) .fig{height:min(30vh,260px);min-height:200px}
 @media(max-width:600px){table{font-size:13px}.top{position:static}.bar{padding:8px 10px}.acts{flex-wrap:nowrap;overflow-x:auto;width:100%}.acts .btn{flex:none}main{padding:10px 10px 50px}.fig{height:46vh}}
 @media(prefers-reduced-motion:no-preference){.fig svg .rt{stroke-dasharray:4000;animation:dr 1.2s ease-out}@keyframes dr{from{stroke-dashoffset:4000}to{stroke-dashoffset:0}}}
+.gl{display:flex;flex-wrap:wrap;gap:4px 18px;margin:10px 0 4px;font-size:14px;color:var(--mu)}.gl b{color:var(--ink);font-size:17px;margin-left:4px}
+.rec{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--rd);margin-right:6px;animation:bl 1s steps(2) infinite}@keyframes bl{50%{opacity:.2}}
 </style>
 </head>
 <body>
@@ -90,6 +92,22 @@ body:not([data-tab=pts]):not([data-tab=lc]) .fig{height:min(30vh,260px);min-heig
  <div id="warns"></div>
 
  <section id="s-pts">
+  <div class="card" id="recCard">
+   <h2>GPS se route record karo</h2>
+   <p class="note" style="margin-top:0">Four wheeler, bike ya paidal chalte hue Start dabao. Overtake, saamne gaadi aane par mudna aur GPS ka jhatka mod nahi maana jayega. Seedhe raste par har span par pole, aur mod-pole sirf jahan line sach me mudti hai.</p>
+   <p class="note" style="margin:8px 0 4px">Kaise chal rahe ho</p><div class="seg" id="gMode"><button data-v="car">Four wheeler</button><button data-v="bike">Bike</button><button data-v="walk">Paidal</button></div>
+   <div class="grid" style="margin-top:10px">
+    <label class="f">Span (m)<input id="gSpan" type="number" inputmode="decimal" min="10"></label>
+    <label class="f">Sharp mod kitne degree se (°)<input id="gTurn" type="number" inputmode="decimal" min="10" max="170"></label>
+    <label class="f">Itna side-hatav mod nahi (m)<input id="gTol" type="number" inputmode="decimal" min="3"></label>
+   </div>
+   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn p" id="gStart" type="button">▶ Start</button><button class="btn" id="gPause" type="button" disabled>⏸ Pause</button><button class="btn" id="gStop" type="button" disabled>■ Stop</button></div>
+   <div class="gl" id="gLive"></div>
+   <div id="gMarkW" hidden><p class="note" style="margin:8px 0 4px">Chalte-chalte yahan kya hai, mark karo (abhi ki GPS location par)</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><select id="gMk" style="max-width:260px"></select><input id="gMkN" placeholder="Note (jaise NH-27)" style="max-width:220px"><button class="btn" id="gMkB" type="button">Yahan mark karo</button></div></div>
+   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><label class="btn s">GPX / KML track file se<input type="file" id="gFile" accept=".gpx,.kml,application/gpx+xml,application/vnd.google-earth.kml+xml" hidden></label><button class="btn s" id="gRe" type="button" hidden>Track se points dobara banao</button><button class="btn s" id="gClr" type="button" hidden>Recording hatao</button></div>
+   <p class="note" id="gInfo"></p>
+  </div>
   <div class="card">
    <h2 id="addT">Point jodo</h2>
    <div class="grid">
@@ -229,8 +247,8 @@ const noPole = t => isX(t) || t === "LM";
 const DIRS = {E: 0, N: 90, W: 180, S: 270, NE: 45, NW: 135, SW: 225, SE: 315};
 
 const LDEF = {
-  "33": {span: 50, secEvery: 12, a1: 30, a3: 60, spPole: "PCC9", stPole: "PCC11", dpPole: "PCC11", tpPole: "PCC11", fpPole: "PCC11", endPole: "PCC11", cePole: "PCC11", cond: "dog", wast: 3, crossPole: "STP13", ugCable: "c33_300", ugCkt: 1, ugJoint: "st", riserEvery: 450, xRlLen: 100, xNhMode: "UG", xNhLen: 60, xCMode: "OH", xCLen: 50, slack: 10, riser: 15, drum: 500, tree: 0, sleeves: "", extraGuard: 0, mkEvery: 200, dpStay: 4},
-  "11": {span: 45, secEvery: 12, a1: 30, a3: 60, spPole: "PCC8.5", stPole: "PCC8.5", dpPole: "PCC8.5", tpPole: "PCC8.5", fpPole: "PCC8.5", endPole: "PCC8.5", cePole: "PCC8.5", cond: "weasel", wast: 3, crossPole: "STP13", ugCable: "c11_120", ugCkt: 1, ugJoint: "st", riserEvery: 450, xRlLen: 100, xNhMode: "UG", xNhLen: 60, xCMode: "OH", xCLen: 50, slack: 10, riser: 15, drum: 500, tree: 0, sleeves: "", extraGuard: 0, mkEvery: 200, dpStay: 4}
+  "33": {span: 50, secEvery: 12, a1: 30, a3: 60, spPole: "PCC9", stPole: "PCC11", dpPole: "PCC11", tpPole: "PCC11", fpPole: "PCC11", endPole: "PCC11", cePole: "PCC11", cond: "dog", wast: 3, crossPole: "STP13", ugCable: "c33_300", ugCkt: 1, ugJoint: "st", riserEvery: 450, xRlLen: 100, xNhMode: "UG", xNhLen: 60, xCMode: "OH", xCLen: 50, slack: 10, riser: 15, drum: 500, tree: 0, sleeves: "", extraGuard: 0, mkEvery: 200, dpStay: 4, gMode: "bike", gTurn: 60, gTol: 12},
+  "11": {span: 45, secEvery: 12, a1: 30, a3: 60, spPole: "PCC8.5", stPole: "PCC8.5", dpPole: "PCC8.5", tpPole: "PCC8.5", fpPole: "PCC8.5", endPole: "PCC8.5", cePole: "PCC8.5", cond: "weasel", wast: 3, crossPole: "STP13", ugCable: "c11_120", ugCkt: 1, ugJoint: "st", riserEvery: 450, xRlLen: 100, xNhMode: "UG", xNhLen: 60, xCMode: "OH", xCLen: 50, slack: 10, riser: 15, drum: 500, tree: 0, sleeves: "", extraGuard: 0, mkEvery: 200, dpStay: 4, gMode: "bike", gTurn: 60, gTol: 12}
 };
 const META0 = {name: "", from: "", to: "", village: "", dist: "", feeder: "", date: "", work: "",
   div: "ELECTRICITY WORK'S DIVISION, (GONDA) MADHYANCHAL VIDYUT VITRAN NIGAM LIMITED", sdiv: "", head: "ADD. B. PLAN / 2026-27", sign: "Ex. ENGR. E.W.D. Gonda | A.E. | J.E.", dir: "E", mode: "dist"};
@@ -259,6 +277,76 @@ function geometry(S) {
   });
   const inv = o ? (X, Y) => ({lat: o.lat + Y / KY, lon: o.lon + X / (Math.cos(o.lat * Math.PI / 180) * KX)}) : null;
   return {P: out, warn, o, inv};
+}
+
+/* PRATIK 8-Dec-2026: GPS route recording (gaadi / bike / paidal).
+   Overtake, saamne se gaadi aane par mudna, GPS ka jhatka: ye TURN nahi maana jayega.
+   Point (pole) sirf wahan jahan line sach me mudti hai; seedhe raste par poles span ke hisaab se barabar.
+   1) kharab accuracy aur jhatke wale fix hatao  2) smoothing  3) Douglas-Peucker (chhoot = gTol m)
+   4) chhota mod (gTurn se kam) tabhi rakho jab use hatane par line raste se 2 x chhoot se zyada hat jaye
+   5) paas-paas ke do mod (gol corner) ko ek corner bana do. */
+const GMODE = {car: {tol: 15, acc: 30, step: 5}, bike: {tol: 12, acc: 25, step: 4}, walk: {tol: 8, acc: 20, step: 3}};
+function trackRoute(T, c) {
+  const raw = (T && T.p) || [], marks = (T && T.m) || [], gm = GMODE[c.gMode] || GMODE.bike;
+  const tol = Math.max(3, +c.gTol || gm.tol), maxAcc = Math.max(gm.acc, +c.gAcc || 0), turnA = Math.min(170, Math.max(10, +c.gTurn || 60));
+  const minLeg = Math.max(20, 0.6 * (+c.span || 50)), info = {raw: raw.length, used: 0, verts: 0, sharp: 0, bend: 0, len: 0};
+  if (raw.length < 2) return {pts: [], info};
+  const mk = {}, side = []; marks.forEach(m => { if (noPole((PTS[m.k] || {}).tag)) side.push(m); else (mk[m.i] = mk[m.i] || []).push(m); });
+  const good = raw.findIndex((q, i) => mk[i] || !(q[2] > maxAcc)); if (good < 0) return {pts: [], info};
+  const o = {lat: raw[good][0], lon: raw[good][1]}, cx = Math.cos(o.lat * Math.PI / 180) * KX;
+  const F = []; let last = null;
+  raw.forEach((q, i) => { const p = {x: (q[1] - o.lon) * cx, y: (q[0] - o.lat) * KY, m: mk[i], t: q[3] || 0, ri: i};
+    if (!p.m && q[2] > maxAcc) return;
+    if (last) { const d = Math.hypot(p.x - last.x, p.y - last.y), dt = (p.t - last.t) / 1000;
+      if (!p.m && d < Math.max(gm.step, (q[2] || 0) / 3)) return;
+      if (!p.m && dt > 0 && d / dt > 60) return;
+      if (p.m && d < 1 && !last.fx) { last.m = p.m; last.fx = 1; return; } }
+    if (p.m) p.fx = 1; F.push(p); last = p; });
+  const n = F.length; info.used = n; if (n < 2) return {pts: [], info};
+  const Q = F.map((p, i) => { if (p.fx || i < 1 || i > n - 2) return {x: p.x, y: p.y};
+    let sx = 0, sy = 0, sw = 0; for (let j = -2; j <= 2; j++) { const q = F[i + j]; if (!q) continue; const w = 3 - Math.abs(j); sx += q.x * w; sy += q.y * w; sw += w; } return {x: sx / sw, y: sy / sw}; });
+  const off = (a, b, k) => { const A = Q[a], B = Q[b], P = Q[k], dx = B.x - A.x, dy = B.y - A.y, L = Math.hypot(dx, dy); if (L < 1e-6) return Math.hypot(P.x - A.x, P.y - A.y);
+    const t = Math.max(0, Math.min(1, ((P.x - A.x) * dx + (P.y - A.y) * dy) / (L * L))); return Math.hypot(P.x - A.x - t * dx, P.y - A.y - t * dy); };
+  const maxOff = (a, b) => { let m = 0; for (let k = a + 1; k < b; k++) m = Math.max(m, off(a, b, k)); return m; };
+  const keep = new Set([0, n - 1]); F.forEach((p, i) => p.fx && keep.add(i));
+  const dp = (a, b) => { let m = 0, mi = -1; for (let k = a + 1; k < b; k++) { const d = off(a, b, k); if (d > m) { m = d; mi = k; } } if (m > tol) { keep.add(mi); dp(a, mi); dp(mi, b); } };
+  const anc = [...keep].sort((a, b) => a - b); for (let j = 0; j < anc.length - 1; j++) dp(anc[j], anc[j + 1]);
+  let V = [...keep].sort((a, b) => a - b).map(i => ({i, x: Q[i].x, y: Q[i].y, fx: i === 0 || i === n - 1 || !!F[i].fx}));
+  const dev = (a, p, b) => { let d = Math.abs(Math.atan2(b.y - p.y, b.x - p.x) - Math.atan2(p.y - a.y, p.x - a.x)) * 180 / Math.PI; return d > 180 ? 360 - d : d; };
+  const removable = j => { const v = V[j]; if (v.fx) return null; const o2 = maxOff(V[j - 1].i, V[j + 1].i), d = dev(V[j - 1], v, V[j + 1]);
+    return o2 <= tol || (d < turnA && o2 <= 2 * tol) ? o2 : null; };
+  for (;;) { let best = -1, bo = Infinity; for (let j = 1; j < V.length - 1; j++) { const r = removable(j); if (r != null && r < bo) { bo = r; best = j; } } if (best < 0) break; V.splice(best, 1); }
+  // gol corner: paas-paas ke do mod ko ek kar do (bahari legs ka milan bindu)
+  for (let guard = 0; guard < 500; guard++) { let hit = -1;
+    for (let j = 1; j < V.length - 2; j++) if (!V[j].fx && !V[j + 1].fx && Math.hypot(V[j + 1].x - V[j].x, V[j + 1].y - V[j].y) < minLeg) { hit = j; break; }
+    if (hit < 0) break; const a = V[hit - 1], p = V[hit], q = V[hit + 1], b = V[hit + 2], mx = (p.x + q.x) / 2, my = (p.y + q.y) / 2;
+    const d1x = p.x - a.x, d1y = p.y - a.y, d2x = b.x - q.x, d2y = b.y - q.y, den = d1x * d2y - d1y * d2x; let nx = mx, ny = my;
+    if (Math.abs(den) > 1e-9) { const t = ((q.x - a.x) * d2y - (q.y - a.y) * d2x) / den, ix = a.x + t * d1x, iy = a.y + t * d1y; if (Math.hypot(ix - mx, iy - my) < 1.5 * minLeg) { nx = ix; ny = iy; } }
+    V.splice(hit, 2, {i: p.i, x: nx, y: ny, fx: false}); }
+  // corner ke baad bhi chhota mod jo zaroori nahi, hatao
+  for (let j = V.length - 2; j >= 1; j--) { const v = V[j]; if (!v.fx && dev(V[j - 1], v, V[j + 1]) < 3) V.splice(j, 1); }
+  const ll = v => (o.lat + v.y / KY).toFixed(6) + ", " + (o.lon + v.x / cx).toFixed(6), pts = [];
+  V.forEach((v, j) => { info.len += j ? Math.hypot(v.x - V[j - 1].x, v.y - V[j - 1].y) : 0;
+    const ms = F[v.i] && v.fx ? F[v.i].m : null;
+    if (j === 0) { pts.push({k: "start", ll: ll(v), nm: "", g: 1}); if (ms) ms.forEach(m => pts.push({k: m.k, ll: ll(v), nm: m.nm || "", g: 1})); return; }
+    if (ms) { ms.forEach(m => pts.push({k: m.k, ll: ll(v), nm: m.nm || "", g: 1})); if (j === V.length - 1) pts.push({k: "end", ll: ll(v), nm: "", g: 1}); return; }
+    if (j === V.length - 1) { pts.push({k: "end", ll: ll(v), nm: "", g: 1}); return; }
+    const d = Math.round(dev(V[j - 1], v, V[j + 1])), sh = d >= turnA - 2; sh ? info.sharp++ : info.bend++;
+    pts.push({k: "pt", ll: ll(v), nm: sh ? `Sharp mod ${d}°` : `Halka mod ${d}°`, g: 1}); });
+  // crossing / landmark: line ka aakar nahi badalte, seedhi line par apni jagah (projection) par jude
+  if (side.length) { const ri = V.map(v => F[v.i].ri), at = [];
+    side.forEach(m => { const q = raw[m.i]; if (!q) return; const P = {x: (q[1] - o.lon) * cx, y: (q[0] - o.lat) * KY};
+      let best = null; for (let j = 0; j < V.length - 1; j++) { const A = V[j], B = V[j + 1], dx = B.x - A.x, dy = B.y - A.y, L2 = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((P.x - A.x) * dx + (P.y - A.y) * dy) / L2));
+        const d = Math.hypot(P.x - A.x - t * dx, P.y - A.y - t * dy) + (m.i < ri[j] - 2 || m.i > ri[j + 1] + 2 ? 1e4 : 0); if (!best || d < best.d) best = {d, j, t, x: A.x + t * dx, y: A.y + t * dy}; }
+      if (best) at.push({c: best.j + best.t, p: {k: m.k, ll: ll(best), nm: m.nm || "", g: 1}}); });
+    // pts me har vertex ka sthan (start ke saath ke mark bhi) dhoondo, phir chainage ke kram me daalo
+    const vi = []; let pj = 0; pts.forEach((p, k) => { if (k && p.ll !== pts[k - 1].ll) pj++; vi.push(pj); });
+    at.sort((a, b) => a.c - b.c); const res = [];
+    pts.forEach((p, k) => { res.push(p); if (k === pts.length - 1 || vi[k + 1] !== vi[k]) { const j = vi[k]; while (at.length && at[0].c < j + 1 && j < V.length - 1) res.push(at.shift().p); } });
+    const endI = res.findIndex(p => p.k === "end"); if (at.length) res.splice(endI < 0 ? res.length : endI, 0, ...at.map(a => a.p));
+    pts.length = 0; pts.push(...res); }
+  info.verts = V.length; info.len = Math.round(info.len);
+  return {pts, info};
 }
 
 /* PRATIK 6-Dec: crossings. Railway hamesha UG (HDD); NH aur nahar UG ya OH (chuno) */
@@ -590,7 +678,7 @@ function dxfSummary(S, G, A, X) { const v = S.v, out = [];
   out.push(["ESTIMATE COST (SAY)", "RS. " + X.ESAY]); out.push(["GRAND TOTAL (ABSTRACT)", "RS. " + X.GT]);
   return out; }
 
-if (typeof module !== "undefined") module.exports = {D, freshState, lineGen, assemble, buildSheets, makeDXF, dxfSummary, LDEF, CABLES, PTS, setOV: o => OV = o};
+if (typeof module !== "undefined") module.exports = {D, freshState, trackRoute, GMODE, lineGen, assemble, buildSheets, makeDXF, dxfSummary, LDEF, CABLES, PTS, setOV: o => OV = o};
 // ===== end core =====
 </script>
 <script>{
@@ -598,7 +686,7 @@ const $ = id => document.getElementById(id), esc = s => String(s ?? "").replace(
 const inr = (x, d = 0) => { x = +x || 0; const neg = x < 0; x = Math.abs(x); let [i, f] = x.toFixed(d).split("."); let l3 = i.slice(-3), rest = i.slice(0, -3); if (rest) l3 = rest.replace(/\B(?=(\d{2})+(?!\d))/g, ",") + "," + l3; return (neg ? "-" : "") + l3 + (f ? "." + f : ""); };
 const qf = x => { x = +x || 0; return Number.isInteger(x) ? String(x) : String(r2(x)); };
 const toast = m => { const t = $("toast"); t.textContent = m; t.hidden = false; clearTimeout(toast.h); toast.h = setTimeout(() => t.hidden = true, 4000); };
-const ask = (t, yes) => { $("mText").textContent = t; $("modal").hidden = false; $("mYes").onclick = () => { $("modal").hidden = true; yes(); }; $("mNo").onclick = () => $("modal").hidden = true; };
+const ask = (t, yes, no) => { $("mText").textContent = t; $("modal").hidden = false; $("mYes").onclick = () => { $("modal").hidden = true; yes(); }; $("mNo").onclick = () => { $("modal").hidden = true; no && no(); }; };
 const KEY = "lineSurveyEst1";
 
 function sample() { const S = freshState("33"); S.sample = 1;
@@ -633,6 +721,7 @@ $("bAdd").onclick = () => { const k = $("pk").value, gps = S.meta.mode === "gps"
   if (gps) { if (!parseLL($("pll").value)) return toast("Location sahi nahi. Jaise: 26.84671, 80.94620"); p.ll = $("pll").value.trim(); }
   else { p.d = first ? 0 : +$("pd").value; if (!first && !(p.d > 0)) return toast("Pichhle point se doori metre me likho."); }
   if (!gps && PTS[k].turn && turn) { p.turn = turn; p.ang = ang; if (!(ang > 0)) return toast("Mod ka degree likho."); }
+  if (S.trk) S.trk.ed = 1;
   if (edit >= 0) { S.pts[edit] = p; toast("Point badal diya."); } else { S.pts.push(p); toast(PTS[k].n + " joda."); }
   delete S.sample; S.ovr = {}; resetForm(); update(); };
 $("bGps").onclick = () => { if (!navigator.geolocation) return toast("Is browser me GPS nahi mil raha. Location paste karo.");
@@ -640,15 +729,79 @@ $("bGps").onclick = () => { if (!navigator.geolocation) return toast("Is browser
   navigator.geolocation.getCurrentPosition(pos => { const c = pos.coords; $("pll").value = c.latitude.toFixed(6) + ", " + c.longitude.toFixed(6); toast(`Location mil gayi (±${Math.round(c.accuracy)} m).` + (c.accuracy > 25 ? " Sateekta kam hai, thoda rukkar dobara lo." : "")); },
     () => toast("GPS nahi mila. GitHub Pages wale link se kholo aur Location ki anumati do, ya location paste karo."), {enableHighAccuracy: true, timeout: 20000, maximumAge: 0}); };
 $("ptList").onclick = e => { const b = e.target.closest("button"); if (!b) return; const i = +b.dataset.i;
-  if (b.dataset.a === "del") return ask("Ye point hatana hai?", () => { S.pts.splice(i, 1); S.ovr = {}; resetForm(); update(); });
+  if (b.dataset.a === "del") return ask("Ye point hatana hai?", () => { S.pts.splice(i, 1); if (S.trk) S.trk.ed = 1; S.ovr = {}; resetForm(); update(); });
   edit = i; const p = S.pts[i]; $("pk").value = p.k; $("pd").value = p.d || ""; $("pll").value = p.ll || ""; $("pnm").value = p.nm || ""; turn = p.turn || ""; ang = +p.ang || 30; setSeg("sTurn", turn); setSeg("sAng", ang); $("wA").hidden = !turn;
   $("addT").textContent = "Point " + (i + 1) + " badlo"; $("bAdd").textContent = "Badlav save karo"; $("bCancel").hidden = false; syncForm(); render(); $("addT").scrollIntoView({behavior: "smooth", block: "start"}); };
+
+/* ---------- GPS route recording (PRATIK 8-Dec-2026) ---------- */
+let rec = null;                                   // {w: watch id, on: chal raha / pause, last: aakhri fix, wl: screen lock}
+const MKK = ["pt", "tap", "xr", "xnh", "xrl", "xc", "xht", "xlt", "ugs", "ugh", "uge", "lm"];
+$("gMk").innerHTML = MKK.map(k => `<option value="${k}">${esc(k === "pt" ? "Yahan pole zaroor (mod)" : PTS[k].n)}</option>`).join("");
+function fromTrack(live) { if (!S.trk) return; const r = trackRoute(S.trk, S.cfg); S.pts = r.pts; S.trk.info = r.info; S.trk.ed = 0; S.ovr = {}; delete S.sample; if (!live) resetForm(); update(live ? 1 : 0); }
+const wake = async () => { try { if (rec && rec.on && !rec.wl && navigator.wakeLock) { rec.wl = await navigator.wakeLock.request("screen"); rec.wl.addEventListener("release", () => { if (rec) rec.wl = null; }); } } catch (e) {} };
+const unwake = () => { try { rec && rec.wl && rec.wl.release(); } catch (e) {} if (rec) rec.wl = null; };
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") wake(); });
+function onFix(pos) { if (!rec || !rec.on) return; const c = pos.coords, t = pos.timestamp || Date.now(), P = S.trk.p, L = P[P.length - 1];
+  rec.last = {lat: c.latitude, lon: c.longitude, acc: c.accuracy, t}; rec.err = "";
+  const d = L ? Math.hypot((c.longitude - L[1]) * Math.cos(c.latitude * Math.PI / 180) * KX, (c.latitude - L[0]) * KY) : 99;
+  if (d >= 2) P.push([+c.latitude.toFixed(7), +c.longitude.toFixed(7), Math.round(c.accuracy), t]);
+  if (Date.now() - (rec.up || 0) > 3000) { rec.up = Date.now(); fromTrack(1); } else { liveInfo(); drawSketch(); } }
+function onErr(e) { if (!rec) return; if (e && e.code === 1) { stopWatch(); toast("Location ki anumati nahi mili. Browser settings me Location 'Allow' karo, phir Start dabao."); render(); return; }
+  rec.err = "GPS signal nahi mil raha…"; liveInfo(); }
+function watch() { rec.w = navigator.geolocation.watchPosition(onFix, onErr, {enableHighAccuracy: true, maximumAge: 0, timeout: 30000}); }
+function stopWatch() { if (!rec) return; if (rec.w != null) navigator.geolocation.clearWatch(rec.w); unwake(); rec = null; }
+function startRec(fresh) { if (fresh) S.trk = {p: [], m: [], t0: Date.now()};
+  S.meta.mode = "gps"; S.trk.done = 0; rec = {on: 1, up: 0}; watch(); wake();
+  toast("Recording shuru. Screen on rakho, app band mat karo. Mod/crossing par 'Yahan mark karo' dabao."); fromTrack(); }
+$("gStart").onclick = () => { if (!navigator.geolocation) return toast("Is browser me GPS nahi mil raha. GitHub Pages wale link se kholo.");
+  if (rec) { if (!rec.on) { rec.on = 1; watch(); wake(); toast("Recording phir chalu."); liveInfo(); } return; }
+  if (S.trk && !S.trk.done && S.trk.p.length) return ask("Pichhli recording adhuri hai. Usi ko aage badhayein? (Nahi = nayi recording)", () => startRec(false), () => startRec(true));
+  if (S.pts.length && !S.sample) return ask("Nayi GPS recording shuru karein? Abhi ke darj points hat jayenge (pehle 'Survey save' se backup le sakte ho).", () => startRec(true));
+  startRec(true); };
+$("gPause").onclick = () => { if (!rec || !rec.on) return; rec.on = 0; if (rec.w != null) navigator.geolocation.clearWatch(rec.w); rec.w = null; unwake(); toast("Recording ruki. Aage chalne par '▶ Aage chalo' dabao."); fromTrack(1); };
+$("gStop").onclick = () => { if (!rec) return; stopWatch(); S.trk.done = 1; fromTrack(); const i = S.trk.info || {};
+  toast(`Recording band: ${r2((i.len || 0) / 1000)} km, ${i.sharp || 0} sharp mod, ${G.poles.length} pole.`); };
+$("gMkB").onclick = () => { const L = rec && rec.last; if (!L || Date.now() - L.t > 20000) return toast("Abhi GPS location nahi mili, thoda ruko.");
+  const k = $("gMk").value; S.trk.p.push([+L.lat.toFixed(7), +L.lon.toFixed(7), Math.round(L.acc), Date.now()]); S.trk.m.push({i: S.trk.p.length - 1, k, nm: $("gMkN").value.trim()});
+  $("gMkN").value = ""; toast((k === "pt" ? "Pole point" : PTS[k].n) + " mark hua."); fromTrack(1); };
+$("gMode").onclick = e => { const b = e.target.closest("button"); if (!b) return; S.cfg.gMode = b.dataset.v; S.cfg.gTol = GMODE[b.dataset.v].tol; gChanged(); };
+[["gSpan", "span"], ["gTurn", "gTurn"], ["gTol", "gTol"]].forEach(([id, k]) => $(id).addEventListener("change", () => { const v = +$(id).value; if (!(v > 0)) return toast("Sahi number likho."); S.cfg[k] = v; gChanged(); }));
+function gChanged() { if (S.trk && !S.trk.ed) fromTrack(!!rec); else update(); }
+$("gRe").onclick = () => { if (!S.trk) return; const go = () => { fromTrack(); toast("Track se points dobara bane."); }; S.trk.ed ? ask("Haath se kiye badlav hat jayenge. Track se points dobara banayein?", go) : go(); };
+$("gClr").onclick = () => ask("GPS track hatayein? Darj points aur estimate waise hi rahenge.", () => { delete S.trk; update(); });
+$("gFile").onchange = async e => { const f = e.target.files[0]; e.target.value = ""; if (!f) return; if (rec) return toast("Pehle recording Stop karo.");
+  try { const doc = new DOMParser().parseFromString(await f.text(), "application/xml"), tag = n => [...doc.getElementsByTagName(n)]; let p = [];
+    const tp = tag("trkpt").length ? tag("trkpt") : tag("rtept");
+    tp.forEach(n => { const tm = n.getElementsByTagName("time")[0]; p.push([+n.getAttribute("lat"), +n.getAttribute("lon"), 0, tm ? Date.parse(tm.textContent) || 0 : 0]); });
+    if (!p.length && tag("gx:coord").length) tag("gx:coord").forEach(n => { const [lo, la] = n.textContent.trim().split(/\s+/).map(Number); p.push([la, lo, 0, 0]); });
+    if (!p.length) tag("coordinates").forEach(n => n.textContent.trim().split(/\s+/).forEach(s => { const [lo, la] = s.split(",").map(Number); p.push([la, lo, 0, 0]); }));
+    p = p.filter(q => isFinite(q[0]) && isFinite(q[1]) && Math.abs(q[0]) <= 90 && Math.abs(q[1]) <= 180 && (q[0] || q[1]));
+    if (p.length < 2) throw 0;
+    const go = () => { S.meta.mode = "gps"; S.trk = {p, m: [], t0: 0, done: 1, src: f.name}; fromTrack(); toast(`${f.name}: ${p.length} GPS point se route bana.`); };
+    S.pts.length && !S.sample ? ask("Track file se naya route banayein? Abhi ke points hat jayenge.", go) : go(); }
+  catch (er) { toast("Is file me GPS track nahi mila. GPX ya KML file do."); } };
+function liveInfo() { const T = S.trk, el = $("gLive"), L = rec && rec.last;
+  setSeg("gMode", S.cfg.gMode || "bike");
+  [["gSpan", "span"], ["gTurn", "gTurn"], ["gTol", "gTol"]].forEach(([id, k]) => { if (document.activeElement !== $(id)) $(id).value = S.cfg[k] ?? ""; });
+  $("gStart").textContent = rec && !rec.on ? "▶ Aage chalo" : "▶ Start"; $("gStart").disabled = !!(rec && rec.on);
+  $("gPause").disabled = !(rec && rec.on); $("gStop").disabled = !rec; $("gMarkW").hidden = !rec;
+  $("gRe").hidden = $("gClr").hidden = !T || !!rec;
+  if (!T) { el.innerHTML = ""; $("gInfo").textContent = ""; return; }
+  const i = T.info || {}, g = GMODE[S.cfg.gMode] || GMODE.bike;
+  el.innerHTML = (rec ? (rec.on ? '<span><i class="rec"></i>Record ho raha hai</span>' : "<span>Ruka hua (Pause)</span>") : `<span>${T.src ? esc(T.src) : "Recording band"}</span>`) +
+    `<span>Doori<b>${r2((i.len || 0) / 1000)} km</b></span><span>Sharp mod<b>${i.sharp || 0}</b></span><span>Halka mod<b>${i.bend || 0}</b></span>` +
+    (L ? `<span>GPS<b>±${Math.round(L.acc)} m</b></span>` : rec && rec.on ? "<span>GPS dhoondh raha hai…</span>" : "") + (rec && rec.err ? `<span style="color:var(--rd)">${esc(rec.err)}</span>` : "");
+  $("gInfo").textContent = (L && L.acc > g.acc ? `GPS kamzor (±${Math.round(L.acc)} m), ye location chhodi ja rahi hai. Khule aasmaan me raho. ` : "") +
+    `${T.p.length} GPS location li, ${i.used || 0} kaam ki. ${tol0()} m tak ka side-hatav (overtake, gaadi se bachna, GPS jhatka) mod nahi maana; ${S.cfg.gTurn || 60}° ya zyada ka mod "Sharp mod". ` +
+    (T.ed ? "Points haath se badle gaye hain: setting badalne ke baad 'Track se points dobara banao' dabao." : ""); }
+const tol0 = () => +S.cfg.gTol || (GMODE[S.cfg.gMode] || GMODE.bike).tol;
 
 /* ---------- details ---------- */
 document.querySelectorAll("[data-m]").forEach(el => el.addEventListener("input", () => { S.meta[el.dataset.m] = el.value; update(1); }));
 $("sV").onclick = e => { const b = e.target.closest("button"); if (!b || b.dataset.v === S.v) return; S.v = b.dataset.v; S.cfg = {...LDEF[S.v]}; S.ovr = {}; toast(S.v + " KV: line rules default par set."); update(); };
 $("sMode").onclick = e => { const b = e.target.closest("button"); if (!b || b.dataset.v === S.meta.mode) return;
-  const go = () => { S.meta.mode = b.dataset.v; S.pts = []; S.ovr = {}; resetForm(); update(); };
+  if (rec) return toast("Pehle GPS recording Stop karo.");
+  const go = () => { S.meta.mode = b.dataset.v; S.pts = []; delete S.trk; S.ovr = {}; resetForm(); update(); };
   if (S.pts.length) ask("Tarika badalne par darj points mit jayenge. Aage badhein?", go); else go(); };
 $("aRow").oninput = () => { S.row = +$("aRow").value || 0; update(1); };
 function drawExtra() { $("xtra").innerHTML = S.extra.map((x, i) => `<div class="grid" style="margin:6px 0"><label class="f">Vivran<input data-x="t" data-i="${i}" value="${esc(x.t)}"></label><label class="f">Rakam (Rs.)<input data-x="a" data-i="${i}" type="number" value="${esc(x.a)}"></label><div style="display:flex;align-items:end"><button class="btn s" data-xd="${i}" type="button">Hatao</button></div></div>`).join(""); }
@@ -669,8 +822,8 @@ function drawRules() { const v = S.v, c = S.cfg, poles = Object.entries(LSN[v]).
     num("slack", "Cable slack (%)"), num("riser", "Har riser par extra cable (m)"), num("drum", "Drum length (m)"), num("mkEvery", "Route marker har (m)"),
     num("xRlLen", "Railway crossing UG length (m)"), sel("xNhMode", "NH crossing", [["UG", "UG cable (HDD)"], ["OH", "Overhead + guarding"]]), num("xNhLen", "NH UG length (m)"),
     sel("xCMode", "Nahar crossing", [["OH", "Overhead + guarding"], ["UG", "UG cable (HDD)"]]), num("xCLen", "Nahar UG length (m)"), num("extraGuard", "Extra guarding span")].join(""); }
-$("rules").addEventListener("change", e => { const el = e.target; if (!el.dataset.c) return; S.cfg[el.dataset.c] = el.type === "number" && el.value !== "" ? +el.value : el.value; update(); });
-$("bRuleReset").onclick = () => { S.cfg = {...LDEF[S.v]}; update(); toast("Default rules wapas."); };
+$("rules").addEventListener("change", e => { const el = e.target; if (!el.dataset.c) return; S.cfg[el.dataset.c] = el.type === "number" && el.value !== "" ? +el.value : el.value; el.dataset.c === "span" ? gChanged() : update(); });
+$("bRuleReset").onclick = () => { S.cfg = {...LDEF[S.v]}; gChanged(); toast("Default rules wapas."); };
 
 /* ---------- pole table ---------- */
 $("lcTab").addEventListener("change", e => { const el = e.target, i = el.dataset.o; if (i == null) return; S.ovr[i] = S.ovr[i] || {}; S.ovr[i][el.dataset.f] = el.value; update(); });
@@ -694,6 +847,9 @@ function drawSketch() { const s = $("svg"), W = s.clientWidth, H = s.clientHeigh
   const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), k = Math.min((W - 2 * pad) / Math.max(x1 - x0, 1), (H - 2 * pad) / Math.max(y1 - y0, 1), 2);
   const cx = (W - (x1 - x0) * k) / 2, cy = (H - (y1 - y0) * k) / 2, X = x => cx + (x - x0) * k, Y = y => H - (cy + (y - y0) * k);
   let o = "";
+  const gx = q => X((q[1] - G.o.lon) * Math.cos(G.o.lat * Math.PI / 180) * KX), gy = q => Y((q[0] - G.o.lat) * KY);
+  if (S.trk && G.o && S.trk.p.length > 1) { const st = Math.max(1, Math.floor(S.trk.p.length / 1500));
+    o += `<polyline points="${S.trk.p.filter((q, i) => i % st === 0).map(q => gx(q).toFixed(1) + "," + gy(q).toFixed(1)).join(" ")}" fill="none" stroke="var(--mu)" stroke-width="1.2" opacity=".6"/>`; }
   for (let i = 0; i < G.poles.length - 1; i++) { const a = G.poles[i], b = G.poles[i + 1], sp = G.spans.find(q => q.i === i), ug = a.run !== b.run || (sp && sp.xu);
     o += `<line x1="${X(a.x)}" y1="${Y(a.y)}" x2="${X(b.x)}" y2="${Y(b.y)}" stroke="${ug ? "var(--mg)" : "var(--rd)"}" stroke-width="${ug ? 3 : 2.5}" ${ug ? 'stroke-dasharray="7 5"' : 'class="rt"'}/>`; }
   if (G.poles.length < 2) o += `<polyline points="${P.map(p => X(p.x) + "," + Y(p.y)).join(" ")}" fill="none" stroke="var(--li)" stroke-width="2"/>`;
@@ -708,11 +864,12 @@ function drawSketch() { const s = $("svg"), W = s.clientWidth, H = s.clientHeigh
       o += `<text x="${r ? x - 8 : x + 8}" y="${y - 8}" font-size="12" font-weight="700" fill="${COL[p.t]}"${r ? ' text-anchor="end"' : ""}>${p.no} ${TS[p.t]}</text>`; } });
   if (P.length) { const a = P[0], b = P[P.length - 1]; const an = x => x < 90 ? "start" : x > W - 90 ? "end" : "middle"; o += `<text x="${X(a.x)}" y="${Y(a.y) + 22}" font-size="12" fill="var(--mu)" text-anchor="${an(X(a.x))}">${esc(a.nm || "Start")}</text>`;
     if (P.length > 1) o += `<text x="${X(b.x)}" y="${Y(b.y) + 22}" font-size="12" fill="var(--mu)" text-anchor="${an(X(b.x))}">${esc(b.nm || "End")}</text>`; }
+  if (rec && rec.last && G.o) { const q = [rec.last.lat, rec.last.lon]; o += `<circle cx="${gx(q)}" cy="${gy(q)}" r="7" fill="var(--ok)" stroke="var(--bg)" stroke-width="2"><title>Aap yahan hain</title></circle>`; }
   o += `<g transform="translate(${W - 26},30)"><path d="M0 -16 L6 4 L0 0 L-6 4Z" fill="var(--ink)"/><text y="18" font-size="12" text-anchor="middle" fill="var(--ink)">N</text></g>`;
   o += `<text x="10" y="${H - 10}" font-size="12" fill="var(--mu)">${S.meta.mode === "gps" ? "GPS se, lagbhag scale par" : "Sketch, scale par nahi"}</text>`;
   s.innerHTML = o; }
 const ro = new ResizeObserver(() => G && drawSketch()); ro.observe($("svg"));
-$("lgd").innerHTML = `<span><i style="border-color:var(--rd)"></i>Overhead line</span><span><i style="border-color:var(--mg);border-top-style:dashed"></i>UG cable</span><span>● SP</span><span>○ DP / END-DP</span><span>▢ TP / 4P</span><span style="color:var(--mg)">▢ CE-DP (cable riser)</span><span style="color:var(--or)">◇ Crossing</span>`;
+$("lgd").innerHTML = `<span><i style="border-color:var(--rd)"></i>Overhead line</span><span><i style="border-color:var(--mg);border-top-style:dashed"></i>UG cable</span><span>● SP</span><span>○ DP / END-DP</span><span>▢ TP / 4P</span><span style="color:var(--mg)">▢ CE-DP (cable riser)</span><span style="color:var(--or)">◇ Crossing</span><span><i style="border-color:var(--mu);border-top-width:1px"></i>GPS ka asli raasta</span>`;
 
 /* ---------- sheets ---------- */
 const SHN = [["ab", "Abstract"], ["al", "Allocation"], ["est", "Estimate"], ["ax", "Annexure"], ["dec", "Decentralized"], ["cen", "Centralized"], ["lc", "Line Chart"]];
@@ -735,7 +892,7 @@ function render(light) {
   setSeg("sV", S.v); setSeg("sMode", S.meta.mode);
   document.querySelectorAll("[data-m]").forEach(el => { if (document.activeElement !== el) el.value = S.meta[el.dataset.m] ?? ""; });
   $("mWork").placeholder = autoWork(S, G); $("wDir").hidden = S.meta.mode === "gps";
-  $("modeHint").textContent = S.meta.mode === "gps" ? "Har point par GPS location lo ya Google Maps se lat, long paste karo. Drawing asli disha aur doori me banegi." : "Har point par pichhle point se doori aur mod likho. Drawing sketch ke roop me banegi (scale par nahi).";
+  $("modeHint").textContent = S.meta.mode === "gps" ? "Upar 'GPS se route record karo' se chalte-chalte route lo, ya har point par GPS location lo / Google Maps se lat, long paste karo. Drawing asli disha aur doori me banegi." : "Har point par pichhle point se doori aur mod likho. Drawing sketch ke roop me banegi (scale par nahi).";
   if (document.activeElement !== $("aRow")) $("aRow").value = S.row;
   $("sampleNote").hidden = !S.sample;
   const sup = G.poles.filter(p => p.t !== "EX").length;
@@ -749,6 +906,7 @@ function render(light) {
     const sub = S.meta.mode === "gps" ? (p.ll || "location nahi") : i === 0 ? "Shuru" : `${qf(p.d)} m pichhle point se` + (p.turn ? `, ${p.turn === "L" ? "baayen" : "daayen"} ${p.ang}°` : "");
     return `<li class="${i === edit ? "ed" : ""}"><span class="pill">${i + 1}</span><span class="t">${esc(T.n)}${p.nm ? " · " + esc(p.nm) : ""}<small>${esc(sub)}</small></span><button class="btn s" data-a="ed" data-i="${i}">Badlo</button><button class="btn s" data-a="del" data-i="${i}" aria-label="Point ${i + 1} hatao">✕</button></li>`; }).join("");
   if (!light) drawRules();
+  liveInfo();
   drawExtra.done || (drawExtra(), drawExtra.done = 1);
   drawSketch(); drawLC(); drawSheet(); }
 
@@ -768,9 +926,9 @@ const fname = ext => ((S.meta.name || S.v + "kV line").replace(/[^\w\- ]+/g, "")
 $("bDxf").onclick = () => { if (G.poles.length < 2) return toast("Drawing ke liye kam se kam 2 point chahiye."); saveFile(fname("dxf"), makeDXF(S, G, dxfSummary(S, G, A, X)), "application/dxf", "DXF save ho gayi. AutoCAD me kholo."); };
 $("bSave").onclick = () => saveFile(fname("json"), JSON.stringify(S, null, 1), "application/json", "Survey save ho gaya.");
 $("fLoad").onchange = async e => { const f = e.target.files[0]; e.target.value = ""; if (!f) return;
-  try { const o = JSON.parse(await f.text()); if (!o || !Array.isArray(o.pts) || !o.cfg) throw 0; S = o; S.meta = Object.assign({...META0}, S.meta); S.cfg = Object.assign({...LDEF[S.v]}, S.cfg); S.ovr = S.ovr || {}; S.extra = S.extra || []; OV = S.ov = S.ov || {}; drawExtra.done = 0; resetForm(); update(); toast("Survey khul gaya."); }
+  try { const o = JSON.parse(await f.text()); if (!o || !Array.isArray(o.pts) || !o.cfg) throw 0; stopWatch(); S = o; S.meta = Object.assign({...META0}, S.meta); S.cfg = Object.assign({...LDEF[S.v]}, S.cfg); S.ovr = S.ovr || {}; S.extra = S.extra || []; OV = S.ov = S.ov || {}; drawExtra.done = 0; resetForm(); update(); toast("Survey khul gaya."); }
   catch (er) { toast("Ye file padhi nahi ja saki. Isi site se save ki hui .json do."); } };
-$("bNew").onclick = () => ask("Abhi ka survey mitakar naya shuru karein? (Pehle \"Survey save\" se backup le lo)", () => { const v = S.v; S = freshState(v); OV = S.ov; drawExtra.done = 0; resetForm(); update(); toast("Naya survey shuru."); });
+$("bNew").onclick = () => ask("Abhi ka survey mitakar naya shuru karein? (Pehle \"Survey save\" se backup le lo)", () => { stopWatch(); const v = S.v; S = freshState(v); OV = S.ov; drawExtra.done = 0; resetForm(); update(); toast("Naya survey shuru."); });
 
 /* Excel: ExcelJS (cdnjs) zarurat par load */
 const loadJS = src => new Promise((ok, no) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
