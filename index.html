@@ -486,7 +486,7 @@ function signRow(S, s, six) { const p = S.meta.sign.split("|").map(x => x.trim()
 function buildSheets(S, G, A) {
   { let k = 0; for (const x of A.rows) x.ax = x.k === "S" && x.c ? ++k : 0; }
   const work = S.meta.work || autoWork(S, G), Sh = {};
-  const mkList = (name, title, list) => { const s = SH(name, [7, 58, 9, 11, 12, 15]); s.add([cl(work, {b: 1, wrap: 1})], {role: "wt"}); s.merge("A1:F1"); s.add([cl(title, {b: 1})], {role: "st"}); s.merge("A2:F2");
+  const mkList = (name, title, list) => { const s = SH(name, [7, 58, 9, 11, 12, 15]); s.kind = name === "Centralized" ? "cen" : "dec"; s.add([cl(work, {b: 1, wrap: 1})], {role: "wt"}); s.merge("A1:F1"); s.add([cl(title, {b: 1})], {role: "st"}); s.merge("A2:F2");
     s.add(["S.N.", "PARTICULARS", "UNIT", "QTY", "RATE", "AMOUNT"].map(t => cl(t, {b: 1, hd: 1})), {role: "hd"}); let sn = 0; const first = 4;
     for (const x of list) { const r = s.rows.length + 1; s.add([cl(++sn), cl(x.n, {wrap: 1}), cl(x.u), cl(x.q, {nf: "q"}), cl(x.r, {nf: "r"}), cl(x.amt, {f: `D${r}*E${r}`, nf: "a"})], {role: "bd"}); }
     const last = s.rows.length, tot = list.reduce((a, x) => a + x.amt, 0);
@@ -494,7 +494,7 @@ function buildSheets(S, G, A) {
     const sr = s.add([cl("Say Rs.", {b: 1}), "", "", "", "", cl(Math.round(tot), {f: `ROUND(F${tr},0)`, nf: "a", b: 1})], {role: "tot"}); s.merge(`A${sr}:E${sr}`);
     signRow(S, s, 1); s.say = sr; return s; };
   Sh.cen = mkList("Centralized", "CENTRALIZED", A.C); Sh.dec = mkList("Decentralized", "DECENTRALIZED", A.D);
-  const e = SH("Estimate", [7, 62, 9, 11, 13, 15]); e.add([cl(work, {b: 1, wrap: 1})], {role: "wt"}); e.merge("A1:F1"); e.add([cl("ESTIMATE", {b: 1})], {role: "st"}); e.merge("A2:F2");
+  const e = SH("Estimate", [7, 62, 9, 11, 13, 15]); e.kind = "est"; e.add([cl(work, {b: 1, wrap: 1})], {role: "wt"}); e.merge("A1:F1"); e.add([cl("ESTIMATE", {b: 1})], {role: "st"}); e.merge("A2:F2");
   e.add(["S.N.", "PARTICULARS", "UNIT", "QTY", "RATE (Rs.)", "AMOUNT (Rs.)"].map(t => cl(t, {b: 1, hd: 1})), {role: "hd"});
   let sn = 0; const cabCells = [];
   for (const x of A.rows) { const r = e.rows.length + 1; e.add([cl(++sn), cl(x.n + (x.ax ? ` (Annexure-${x.ax})` : ""), {wrap: 1}), cl(x.u), cl(x.q, {nf: "q"}), cl(x.r, {nf: "r"}), cl(x.amt, {f: `D${r}*E${r}`, nf: "a"})], {role: "bd"}); if (x.cable) cabCells.push(["F" + r, x.amt]); }
@@ -507,7 +507,7 @@ function buildSheets(S, G, A) {
   Sh.est = e;
   Sh.ax = annexSheet(S, A, work);
   /* Abstract: line format (Estimate Builder) */
-  const ab = SH("Abstract", [8, 78, 18]); ab.add([cl(work, {b: 1, wrap: 1})], {role: "wt"}); ab.add([cl("ABSTRACT", {b: 1})], {role: "st"}); ab.merge("A1:C1"); ab.merge("A2:C2");
+  const ab = SH("Abstract", [8, 78, 18]); ab.kind = "ab"; ab.add([cl(work, {b: 1, wrap: 1})], {role: "wt"}); ab.add([cl("ABSTRACT", {b: 1})], {role: "at"}); ab.merge("A1:C1"); ab.merge("A2:C2");
   ab.add(["S.NO.", "PARTICULARS", "AMOUNT (In Rs.)"].map(t => cl(t, {b: 1, hd: 1})), {role: "hd"});
   const ESAY = Math.round(tA), row = +S.row || 0, X = (S.extra || []).filter(x => +x.a);
   const r1 = ab.add([cl("1 (a)"), cl("Estimate Cost"), cl(ESAY, {f: `Estimate!F${eSay}`, nf: "a", b: 1})]);
@@ -527,27 +527,29 @@ function buildSheets(S, G, A) {
   const ex = []; if (row) ex.push(ab.add([cl(""), cl("ROW issue / file and documentation preparation charges and liaisoning charges for Defence / NHAI / PWD / Nagar Nigam / NOC", {wrap: 1}), cl(row, {nf: "a"})]));
   for (const x of X) ex.push(ab.add([cl(""), cl(x.t || "Extra", {wrap: 1}), cl(+x.a, {nf: "a"})]));
   const GT = Math.round(gv * 1.01 + row + X.reduce((a, x) => a + +x.a, 0));
-  ab.say = ab.add([cl(""), cl("GRAND TOTAL", {b: 1}), cl(GT, {f: `ROUND(C${ri}${ex.map(r => "+C" + r).join("")},0)`, nf: "a", b: 1})], {role: "gt"});
+  ab.say = ab.add([cl(""), cl("GRAND TOTAL", {b: 1}), cl(GT, {f: `ROUND(C${ri}${ex.map(r => "+C" + r).join("")},0)`, nf: "a", b: 1})], {gt: 1});
+  ab.rows.forEach((r, i) => { if (i > 2 && !r.o.role) r.o.role = r.cells[1] && r.cells[1].b ? "abt" : "ab"; });
   signRow(S, ab, 0); ab.add([]);
   const rr = ab.add([cl(`Estimate Recommended for Rs. ${GT}.00 Only (Rs. ${words(GT)} Only)`, {wrap: 1, b: 1})], {role: "rec"}); ab.merge(`A${rr}:C${rr}`);
+  ab.add([]); ab.add([cl(""), cl("Ex. ENGR.")], {role: "ft"}); ab.add([cl(""), cl("E.W.D. GONDA")], {role: "ft"});
   Sh.ab = ab;
-  const al = SH("Allocation", [6, 26, 80]); al.add([cl("ALLOCATION SHEET", {b: 1})], {role: "st"}); al.merge("A1:C1");
+  const al = SH("Allocation", [6, 26, 80]); al.kind = "al"; al.add([cl("ALLOCATION SHEET", {b: 1})], {role: "alt"}); al.merge("A1:C1");
   [["NAME OF DIVISION:-", S.meta.div], ["NAME OF WORK:-", work], ["MAJOR HEAD:-", S.meta.head], ["MINOR HEAD:-", S.meta.head], ["ESTIMATE AMOUNT:-", `Rs. ${GT}.00 Only (Rs. ${words(GT)} Only)`], ["ESTIMATE SANCTIONED NO:-", ""]]
-    .forEach((r, i) => al.add([cl(i + 1), cl(r[0], {b: 1}), cl(r[1], {wrap: 1})]));
-  al.add([]); al.add([]); al.add([cl(""), cl("D.A. (W)"), cl("Ex. ENGR.")]);
+    .forEach((r, i) => al.add([cl(i + 1), cl(r[0], {b: 1}), cl(r[1], {wrap: 1})], {role: "al"}));
+  al.add([]); al.add([]); al.add([cl(""), cl("Allocation Checked")], {role: "ft"}); al.add([]); al.add([cl(""), cl("D.A. (W)"), cl("Ex. ENGR.")], {role: "ft"}); al.add([cl(""), cl(""), cl("E.W.D. GONDA")], {role: "ft"});
   Sh.al = al;
   Sh.lc = lineSheet(S, G);
   return {Sh, GT, ESAY, work, abs: {a1, bv, c: bv * .18, dv, e: dv * .03, f: dv * .015, gv, h: gv * .01, i: gv * 1.01}};
 }
 function annexSheet(S, A, work) { const L = A.rows.filter(x => x.ax); if (!L.length) return null;
-  const s = SH("Annexure", [7, 62, 9, 11, 13, 15]);
+  const s = SH("Annexure", [7, 62, 9, 11, 13, 15]); s.kind = "ax"; s.breaks = [];
   for (const x of L) {
-    if (s.rows.length) s.add([]);
+    if (s.rows.length) s.breaks.push(s.rows.length);
     let r = s.add([cl(`ANNEXURE-${x.ax}`, {b: 1})], {role: "st"}); s.merge(`A${r}:F${r}`);
     r = s.add([cl(`Cost of ${x.n.replace(/^Cost of /, "")}`, {b: 1, wrap: 1})], {role: "wt"}); s.merge(`A${r}:F${r}`);
-    if (x.sch) { r = s.add([cl(`As per ${x.sch} (2026-27)`, {wrap: 1})]); s.merge(`A${r}:F${r}`); }
+    if (x.sch) { r = s.add([cl(`As per ${x.sch} (2026-27)`, {wrap: 1})], {role: "pt"}); s.merge(`A${r}:F${r}`); }
     s.add(["S.N.", "PARTICULARS", "UNIT", "QTY", "RATE (Rs.)", "AMOUNT (Rs.)"].map(t => cl(t, {b: 1, hd: 1})), {role: "hd"});
-    const blk = (title, list) => { if (!list || !list.length) return null; let rr = s.add([cl(title, {b: 1})]); s.merge(`A${rr}:F${rr}`);
+    const blk = (title, list) => { if (!list || !list.length) return null; let rr = s.add([cl(title, {b: 1})], {role: "pt"}); s.merge(`A${rr}:F${rr}`);
       const f = s.rows.length + 1; let n = 0, t = 0;
       for (const c of list) { const rt = R(c[0], c[2]), q = c[3], r1 = s.rows.length + 1; t += rt * q; s.add([cl(++n), cl(c[0], {wrap: 1}), cl(c[1]), cl(q, {nf: "q"}), cl(rt, {nf: "r"}), cl(rt * q, {f: `D${r1}*E${r1}`, nf: "a"})], {role: "bd"}); }
       rr = s.add([cl(`Total (${title.split(":")[0]})`, {b: 1}), "", "", "", "", cl(t, {f: `SUM(F${f}:F${s.rows.length})`, nf: "a", b: 1})], {role: "tot"}); s.merge(`A${rr}:E${rr}`); return [rr, t]; };
@@ -555,6 +557,7 @@ function annexSheet(S, A, work) { const L = A.rows.filter(x => x.ax); if (!L.len
     const tot = (a ? a[1] : 0) + (b ? b[1] : 0), f = [a && `F${a[0]}`, b && `F${b[0]}`].filter(Boolean).join("+") || "0";
     r = s.add([cl(`Cost of one ${x.u === "Span" ? "span" : "structure"} (A+B) Rs.`, {b: 1}), "", "", "", "", cl(tot, {f, nf: "a", b: 1})], {role: "tot"}); s.merge(`A${r}:E${r}`);
     r = s.add([cl(`Quantity in estimate: ${x.q} ${x.u}  =  Rs.`, {b: 1}), "", "", "", "", cl(tot * x.q, {f: `F${r}*${x.q}`, nf: "a", b: 1})], {role: "tot"}); s.merge(`A${r}:E${r}`);
+    s.add([]); signRow(S, s, 1);
   }
   return s; }
 function remarks(G, i) { const p = G.poles[i], sp = G.spans.find(x => x.i === i), nx = G.poles[i + 1];
@@ -884,7 +887,7 @@ function drawSheet() { const Sh = X.Sh, avail = SHN.filter(([k]) => Sh[k]);
     const tag = r.o.role === "hd" ? "th" : "td"; let h = "";
     for (let ci = 0; ci < s.widths.length; ci++) { const sp = span[(ri + 1) + "," + ci]; if (sp === 0) continue; const c = cells[ci] == null || cells[ci] === "" ? {v: ""} : typeof cells[ci] === "object" ? cells[ci] : {v: cells[ci]};
       const num = typeof c.v === "number" && ci > 1; h += `<${tag}${sp > 1 ? ` colspan="${sp}"` : ""}${num ? ' class="n"' : ""}${c.b ? ' style="font-weight:700"' : ""}>${esc(fmt(c))}</${tag}>`; }
-    return `<tr class="${r.o.role === "tot" ? "tot" : r.o.role === "gt" ? "gt" : ""}">${h}</tr>`; }).join("")}</table>`; }
+    return `<tr class="${r.o.role === "tot" ? "tot" : r.o.role === "gt" || r.o.gt ? "gt" : ""}">${h}</tr>`; }).join("")}</table>`; }
 
 /* ---------- main update ---------- */
 function update(light) { save(); G = lineGen(S); A = assemble(S, G); X = buildSheets(S, G, A); render(light); }
@@ -930,13 +933,60 @@ $("fLoad").onchange = async e => { const f = e.target.files[0]; e.target.value =
   catch (er) { toast("Ye file padhi nahi ja saki. Isi site se save ki hui .json do."); } };
 $("bNew").onclick = () => ask("Abhi ka survey mitakar naya shuru karein? (Pehle \"Survey save\" se backup le lo)", () => { stopWatch(); const v = S.v; S = freshState(v); OV = S.ov; drawExtra.done = 0; resetForm(); update(); toast("Naya survey shuru."); });
 
+/* Excel look: PRATIK ke apne line estimate (Sitadwar line) se liya, Estimate Builder jaisa hi */
+const XL_TH = {
+  ab: {w: [6.8, 64.2, 17.4],
+    wt: {fn: "Cambria", sz: 14, b: 1, al: "center", h: 79}, at: {fn: "Cambria", sz: 16, b: 1, u: 1, al: "center", h: 20},
+    hd: {fn: "Cambria", sz: 14, b: 1, al: "center", h: 22},
+    ab: {fn: "Cambria", sz: 14, al: "center", c0: {b: 1}, c2: {al: "right"}, h: 20}, abt: {fn: "Cambria", sz: 14, b: 1, al: "center", c2: {al: "right"}, h: 20},
+    sg: {fn: "Cambria", sz: 14, b: 1, nb: 1}, rec: {fn: "Cambria", sz: 14, b: 1, al: "left", h: 48, nb: 1}, ft: {fn: "Cambria", sz: 14, b: 1, i: 1, al: "center", nb: 1}},
+  est: {w: [9.8, 85.5, 9.2, 10.2, 14.7, 18.8],
+    wt: {fn: "Cambria", sz: 22, b: 1, al: "center"}, st: {fn: "Cambria", sz: 18, b: 1, al: "center", h: 23},
+    hd: {fn: "Cambria", sz: 14, b: 1, al: "center", h: 40}, bd: {fn: "Cambria", sz: 14, al: "center", c0: {b: 1}, c1: {sz: 16, al: "left"}, h: 25}, pt: {fn: "Cambria", sz: 14, b: 1, c1: {al: "left"}},
+    tot: {fn: "Cambria", sz: 18, b: 1, c0: {al: "right"}, c5: {sz: 14, al: "center"}, h: 25},
+    sg: {fn: "Cambria", sz: 16, b: 1, i: 1, nb: 1, al: "center"}, ck: {fn: "Cambria", sz: 11, i: 1, nb: 1}},
+  cen: {w: [5.8, 44.6, 9.3, 7.7, 12.7, 20.8],
+    wt: {fn: "Cambria", sz: 14, b: 1, al: "center"}, st: {fn: "Cambria", sz: 16, b: 1, al: "center", h: 20},
+    hd: {fn: "Cambria", sz: 14, b: 1, i: 1, al: "center", h: 35}, bd: {fn: "Cambria", sz: 11, i: 1, al: "center", c0: {b: 1}, c1: {al: "left"}}, pt: {fn: "Cambria", sz: 11, b: 1, i: 1, c1: {al: "left"}},
+    tot: {fn: "Cambria", sz: 18, b: 1, i: 1, c0: {al: "right"}, c5: {sz: 14, al: "center"}, h: 23},
+    sg: {fn: "Cambria", sz: 14, b: 1, i: 1, nb: 1}},
+  dec: {w: [5.8, 45.8, 7.3, 6.5, 12.8, 14.7],
+    wt: {fn: "Cambria", sz: 16, b: 1, al: "center"}, st: {fn: "Cambria", sz: 16, b: 1, al: "center", h: 20},
+    hd: {fn: "Cambria", sz: 14, b: 1, al: "center", h: 35}, bd: {fn: "Cambria", sz: 11, al: "center", c0: {b: 1}, c1: {al: "left"}}, pt: {fn: "Cambria", sz: 11, b: 1, c1: {al: "left"}},
+    tot: {fn: "Cambria", sz: 16, b: 1, al: "center", c5: {fn: "Calibri", sz: 14}, h: 20},
+    sg: {fn: "Calibri", sz: 16, b: 1, nb: 1}},
+  al: {w: [4.8, 30.2, 56],
+    alt: {fn: "Cambria", sz: 22, b: 1, i: 1, u: 1, al: "center", h: 50},
+    al: {fn: "Cambria", sz: 14, b: 1, i: 1, al: "center", h: 48, c2: {b: 0}}, ft: {fn: "Cambria", sz: 14, b: 1, i: 1, al: "center", nb: 1}}
+};
+XL_TH.ax = Object.assign({}, XL_TH.est, {wt: {...XL_TH.est.wt, sz: 16}, st: {...XL_TH.est.st, u: 1}, pt: {fn: "Cambria", sz: 13, b: 1, al: "left"}, bd: {...XL_TH.est.bd, c1: {sz: 13, al: "left"}}});
+/* PRATIK 6-Dec: Sch-41/42 jaise schedule number Excel me nahi likhne */
+function noSch(v) { if (typeof v !== "string") return v; const N = "(?:Sch|Schedule)[-\\s]?\\d+[A-Z]?(?:\\s*\\([A-Z]\\))?";
+  return v.replace(new RegExp("As per " + N + "\\s*:\\s*", "gi"), "As per Cost Schedule 2026-27: ").replace(new RegExp("\\(as per " + N + "\\)", "gi"), "(as per Cost Schedule 2026-27)").replace(new RegExp("as per " + N + "(?=[\\s.,;]|$)", "gi"), "as per Cost Schedule 2026-27").replace(/^(As per Cost Schedule 2026-27: .*?)\s*\(2026-27\)\s*$/, "$1").replace(new RegExp("\\s*\\(" + N + "(?:\\s*[+\\/&][^)]*)?\\)", "gi"), "").replace(new RegExp("\\(" + N + ",\\s*", "gi"), "(").replace(new RegExp(",\\s*" + N, "gi"), "").replace(/\s{2,}/g, " "); }
+const XCOL = "ABCDEFGHIJKLMNOP";
+function xlTheme(ws, s) { const T = XL_TH[s.kind]; if (!T) return false; const nc = T.w.length, thin = {style: "thin"};
+  ws.columns = T.w.map(w => ({width: w}));
+  s.rows.forEach((r, ri) => { const row = ws.getRow(ri + 1), R = T[r.o.role]; if (!R) { row.height = r.cells.length ? 18 : 15; return; }
+    let lines = 1;
+    for (let ci = 0; ci < nc; ci++) { let c = r.cells[ci]; if (c != null && typeof c !== "object") c = {v: c}; const st = Object.assign({}, R, R["c" + ci] || {}), cell = row.getCell(ci + 1);
+      if (c && c.v !== "" && c.v != null) cell.value = c.f ? {formula: c.f, result: typeof c.v === "number" ? Math.round(c.v * 100) / 100 : noSch(c.v)} : noSch(c.v);
+      cell.font = {name: st.fn, size: st.sz, bold: !!st.b, italic: !!st.i, underline: !!st.u};
+      if (c && (c.nf === "a" || c.nf === "r")) cell.numFmt = "0.00";
+      const mg = s.merges.find(m => m.startsWith(XCOL[ci] + (ri + 1) + ":"));
+      cell.alignment = {horizontal: st.al || "left", vertical: "middle", wrapText: true};
+      if (!R.nb) cell.border = {top: thin, left: thin, bottom: thin, right: thin};
+      if (c && typeof c.v === "string" && c.v) { const tv = noSch(c.v); let w = T.w[ci]; if (mg) { const e = XCOL.indexOf(mg.split(":")[1].replace(/\d+/g, "")); w = T.w.slice(ci, e + 1).reduce((a, b) => a + b, 0); }
+        const cpl = Math.max(4, w * (st.b ? 1.0 : 1.15) * 11 / st.sz); lines = Math.max(lines, tv.split("\n").reduce((a, p) => a + Math.max(1, Math.ceil(p.length / cpl)), 0)); } }
+    row.height = Math.max(R.h || 0, lines * R.sz * 1.45 + 4); });
+  return true; }
 /* Excel: ExcelJS (cdnjs) zarurat par load */
 const loadJS = src => new Promise((ok, no) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
 $("bXls").onclick = async () => { if (!A.rows.length) return toast("Pehle survey ke points jodo.");
   try { if (!window.ExcelJS) { toast("Excel taiyar ho raha hai…"); await loadJS("https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"); } }
   catch (e) { return toast("Excel library load nahi hui (internet chahiye)."); }
-  const wb = new ExcelJS.Workbook(), Sh = X.Sh, order = ["ab", "al", "est", "ax", "dec", "cen", "lc"], thin = {style: "thin"};
+  const wb = new ExcelJS.Workbook(); wb.calcProperties.fullCalcOnLoad = true; const Sh = X.Sh, order = ["ab", "al", "est", "ax", "dec", "cen", "lc"], thin = {style: "thin"};
   for (const k of order) { const s = Sh[k]; if (!s) continue; const ws = wb.addWorksheet(s.name, {pageSetup: {paperSize: 9, orientation: "portrait", fitToPage: true, fitToWidth: 1, fitToHeight: 0}});
+    if (xlTheme(ws, s)) { (s.breaks || []).forEach(b => ws.getRow(b).addPageBreak()); s.merges.forEach(m => { try { ws.mergeCells(m); } catch (e) {} }); continue; }
     ws.columns = s.widths.map(w => ({width: w}));
     s.rows.forEach((r, ri) => { const row = ws.getRow(ri + 1);
       r.cells.forEach((c, ci) => { if (c == null || c === "") return; const o = typeof c === "object" ? c : {v: c}, cell = row.getCell(ci + 1);
