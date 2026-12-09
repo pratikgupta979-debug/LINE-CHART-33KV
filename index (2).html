@@ -1,0 +1,1157 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Line Survey Estimate</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a JE's field book that turns into the division's estimate file: exact, calm, no decoration.
+   IDEA: the line chart drawing itself, route and poles on top, the estimate sheets underneath.
+   PICTURE: the live route sketch: every pole drawn by its support type, crossings and UG cable marked.
+   COLOUR and TYPE: white paper, drawing-ink black, 33 kV line red as the one colour, cable magenta, stay yellow. Archivo titles, Source Sans 3 text, tabular figures.
+   LAYOUT: sticky total bar, sketch large under it, step tabs, one calm column of forms, wide scrolling sheets. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1114);--pa:light-dark(#f5f5f2,#181b1f);--ink:light-dark(#15171a,#e9ebee);--mu:light-dark(#5d636c,#9aa2ad);--li:light-dark(#dcdcd6,#2c3138);--rd:light-dark(#c8231b,#ff6a5c);--rd2:light-dark(#fcebe9,#3a1c19);--mg:light-dark(#b0129a,#ff6fe6);--yl:light-dark(#b98900,#ffd24d);--or:light-dark(#d26a00,#ffa24a);--ok:light-dark(#1f7a3f,#6fd39a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Source Sans 3",system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
+h1,h2,h3{font-family:Archivo,system-ui,sans-serif;line-height:1.1;margin:0 0 .4em;text-wrap:balance}
+h1{font-size:clamp(20px,2.6vw,28px);font-weight:800}h2{font-size:21px;font-weight:800}h3{font-size:17px;font-weight:600;margin-top:1.1em}
+.top{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:2px solid var(--ink)}
+.bar{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;justify-content:space-between;padding:10px max(3vw,12px)}
+.kpi{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:baseline}
+.kpi span{color:var(--mu);font-size:13px}.kpi b{font:800 clamp(17px,2.2vw,24px) Archivo,sans-serif;margin-right:2px}.kpi b.r{color:var(--rd)}
+.acts{display:flex;flex-wrap:wrap;gap:6px}
+.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--ink);background:var(--bg);color:var(--ink);font:600 15px "Source Sans 3",sans-serif;padding:8px 14px;border-radius:6px;min-height:44px;cursor:pointer}
+.btn.p{background:var(--rd);border-color:var(--rd);color:#fff}.btn.s{min-height:34px;padding:4px 10px;font-size:14px}
+.btn:disabled{opacity:.45;cursor:default}
+.tabs{display:flex;gap:2px;overflow-x:auto;padding:0 max(3vw,12px);scrollbar-width:thin}
+.tabs button{flex:none;border:0;background:none;padding:9px 13px;font:600 15px "Source Sans 3",sans-serif;color:var(--mu);border-bottom:3px solid transparent;cursor:pointer;min-height:44px}
+.tabs button.on{color:var(--ink);border-color:var(--rd)}
+main{padding:14px max(3vw,12px) 60px;max-width:1400px;margin:0 auto}
+section[hidden]{display:none}
+.fig{position:relative;height:min(52vh,460px);min-height:300px;border:1px solid var(--li);border-radius:10px;background:var(--bg);overflow:hidden}
+.fig svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.fig .em{position:absolute;inset:0;display:grid;place-items:center;color:var(--mu);padding:20px;text-align:center}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mu);margin:8px 0 4px}
+.legend i{display:inline-block;width:18px;height:0;border-top:3px solid;vertical-align:middle;margin-right:5px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px 16px}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mu)}label.f.w{grid-column:1/-1}
+input,select,textarea{font:16px "Source Sans 3",sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--li);border-radius:6px;padding:8px 10px;min-height:44px;width:100%}
+textarea{min-height:64px;resize:vertical}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--rd);outline-offset:1px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}.seg button{border:1px solid var(--li);background:var(--bg);color:var(--ink);border-radius:999px;padding:6px 14px;min-height:40px;font:600 15px "Source Sans 3";cursor:pointer}
+.seg button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.card{background:var(--pa);border:1px solid var(--li);border-radius:10px;padding:14px;margin:12px 0}
+.note{font-size:14px;color:var(--mu)}
+.warn{background:var(--rd2);border-left:4px solid var(--rd);padding:8px 12px;border-radius:6px;font-size:14px;margin:8px 0}
+.okm{color:var(--ok);font-weight:600}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{border:1px solid var(--li);padding:5px 7px;vertical-align:top;text-align:left}
+th{background:var(--pa);font-weight:700}
+td.n{text-align:right;white-space:nowrap}
+tr.tot td{font-weight:700;background:var(--pa)}tr.gt td{font-weight:800;color:var(--rd)}
+td select{min-height:34px;padding:3px 6px;font-size:14px}
+.sheetnav{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 12px}
+.sheetnav button{border:1px solid var(--li);background:var(--bg);color:var(--ink);padding:6px 12px;border-radius:999px;font:600 14px "Source Sans 3";min-height:38px;cursor:pointer}
+.sheetnav button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+ol.pts{padding:0;margin:0;list-style:none}
+ol.pts li{display:flex;gap:10px;align-items:center;border-bottom:1px solid var(--li);padding:8px 0}
+ol.pts li .t{flex:1}ol.pts li .t small{display:block;color:var(--mu)}
+ol.pts li.ed{background:var(--rd2)}
+.pill{display:inline-block;padding:0 8px;border-radius:999px;border:1px solid var(--li);font-size:12px;font-weight:700}
+.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-size:15px;z-index:50;max-width:92vw}
+.toast[hidden]{display:none}
+.modal{position:fixed;inset:0;background:#0007;display:grid;place-items:center;z-index:60;padding:16px}.modal[hidden]{display:none}
+.modal .card{max-width:440px;background:var(--bg)}
+body:not([data-tab=pts]):not([data-tab=lc]) .fig{height:min(30vh,260px);min-height:200px}
+@media(max-width:600px){table{font-size:13px}.top{position:static}.bar{padding:8px 10px}.acts{flex-wrap:nowrap;overflow-x:auto;width:100%}.acts .btn{flex:none}main{padding:10px 10px 50px}.fig{height:46vh}}
+@media(prefers-reduced-motion:no-preference){.fig svg .rt{stroke-dasharray:4000;animation:dr 1.2s ease-out}@keyframes dr{from{stroke-dashoffset:4000}to{stroke-dashoffset:0}}}
+.gl{display:flex;flex-wrap:wrap;gap:4px 18px;margin:10px 0 4px;font-size:14px;color:var(--mu)}.gl b{color:var(--ink);font-size:17px;margin-left:4px}
+.rec{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--rd);margin-right:6px;animation:bl 1s steps(2) infinite}@keyframes bl{50%{opacity:.2}}
+</style>
+</head>
+<body>
+<div class="top">
+ <div class="bar">
+  <div><h1 style="margin:0">Line Survey → Line Chart + Estimate</h1>
+   <div class="kpi"><span>Route</span><b id="kL">0</b><span>km · Supports</span><b id="kP">0</b><span>· Estimate</span><b id="kE">0</b><span>· Grand total</span><b id="kG" class="r">0</b></div></div>
+  <div class="acts"><button class="btn p" id="bDxf">AutoCAD (DXF)</button><button class="btn" id="bPdf">Line chart PDF</button><button class="btn" id="bXls">Excel estimate</button><button class="btn" id="bSave">Survey save (.json)</button><label class="btn">Survey kholo<input type="file" id="fLoad" accept=".json,application/json" hidden></label><button class="btn" id="bNew">Naya survey</button></div>
+ </div>
+ <nav class="tabs" id="tabs">
+  <button data-t="pts" class="on">1. Survey points</button><button data-t="det">2. Kaam ki details</button><button data-t="rules">3. Line rules</button><button data-t="lc">4. Line chart (poles)</button><button data-t="est">5. Estimate sheets</button>
+ </nav>
+</div>
+<main>
+ <div class="fig" id="fig"><svg id="svg" role="img" aria-label="Route sketch"></svg><div class="em" id="figEm" hidden>Abhi koi point nahi. Neeche "Start" point jodo, phir har mod aur crossing par point jodo.</div></div>
+ <div class="legend" id="lgd"></div>
+ <p class="note" id="sampleNote" hidden>Ye 3.9 km ka namoona 33 kV survey hai. Apna survey shuru karne ke liye "Naya survey" dabao.</p>
+ <div id="warns"></div>
+
+ <section id="s-pts">
+  <div class="card" id="recCard">
+   <h2>GPS se route record karo</h2>
+   <p class="note" style="margin-top:0">Four wheeler, bike ya paidal chalte hue Start dabao. Overtake, saamne gaadi aane par mudna aur GPS ka jhatka mod nahi maana jayega. Seedhe raste par har span par pole, aur mod-pole sirf jahan line sach me mudti hai.</p>
+   <p class="note" style="margin:8px 0 4px">Kaise chal rahe ho</p><div class="seg" id="gMode"><button data-v="car">Four wheeler</button><button data-v="bike">Bike</button><button data-v="walk">Paidal</button></div>
+   <div class="grid" style="margin-top:10px">
+    <label class="f">Span (m)<input id="gSpan" type="number" inputmode="decimal" min="10"></label>
+    <label class="f">Sharp mod kitne degree se (°)<input id="gTurn" type="number" inputmode="decimal" min="10" max="170"></label>
+    <label class="f">Itna side-hatav mod nahi (m)<input id="gTol" type="number" inputmode="decimal" min="3"></label>
+   </div>
+   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn p" id="gStart" type="button">▶ Start</button><button class="btn" id="gPause" type="button" disabled>⏸ Pause</button><button class="btn" id="gStop" type="button" disabled>■ Stop</button></div>
+   <div class="gl" id="gLive"></div>
+   <div id="gMarkW" hidden><p class="note" style="margin:8px 0 4px">Chalte-chalte yahan kya hai, mark karo (abhi ki GPS location par)</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><select id="gMk" style="max-width:260px"></select><input id="gMkN" placeholder="Note (jaise NH-27)" style="max-width:220px"><button class="btn" id="gMkB" type="button">Yahan mark karo</button></div></div>
+   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><label class="btn s">GPX / KML track file se<input type="file" id="gFile" accept=".gpx,.kml,application/gpx+xml,application/vnd.google-earth.kml+xml" hidden></label><button class="btn s" id="gRe" type="button" hidden>Track se points dobara banao</button><button class="btn s" id="gClr" type="button" hidden>Recording hatao</button></div>
+   <p class="note" id="gInfo"></p>
+  </div>
+  <div class="card">
+   <h2 id="addT">Point jodo</h2>
+   <div class="grid">
+    <label class="f">Yahan kya hai<select id="pk"></select></label>
+    <label class="f" id="wD">Pichhle point se doori (metre)<input id="pd" type="number" inputmode="decimal" min="0" placeholder="jaise 150"></label>
+    <label class="f w" id="wG" hidden>Location (lat, long) ya Google Maps se copy<input id="pll" placeholder="26.84671, 80.94620"><button class="btn s" id="bGps" type="button" style="margin-top:6px">Yahan ki GPS location lo</button></label>
+   </div>
+   <div id="wT"><p class="note" style="margin:10px 0 4px">Yahan se line kidhar mudegi</p>
+    <div class="seg" id="sTurn"><button data-v="L">Baayen</button><button data-v="" class="on">Seedhi</button><button data-v="R">Daayen</button></div>
+    <div id="wA" hidden><p class="note" style="margin:10px 0 4px">Kitna mod (degree)</p><div class="seg" id="sAng"><button data-v="15">15°</button><button data-v="30" class="on">30°</button><button data-v="45">45°</button><button data-v="60">60°</button><button data-v="75">75°</button><button data-v="90">90°</button></div>
+     <label class="f" style="max-width:220px;margin-top:8px">Ya khud likho (°)<input id="pang" type="number" inputmode="decimal" min="0" max="180"></label></div></div>
+   <label class="f" style="margin-top:10px">Note (vaikalpik)<input id="pnm" placeholder="jaise NH-27, school, 132 KV S/S Benduli"></label>
+   <div class="row" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn p" id="bAdd">Point jodo</button><button class="btn" id="bCancel" hidden>Badlav radd karo</button></div>
+   <p class="note" id="ptHint"></p>
+  </div>
+  <div class="card"><h2>Darj points</h2><ol class="pts" id="ptList"></ol><p class="note" id="ptEmpty">Abhi koi point nahi.</p></div>
+ </section>
+
+ <section id="s-det" hidden>
+  <h2>Kaam ki details</h2>
+  <p class="note">Ye drawing ke title block aur estimate ki sheets me jaata hai. Sab is browser me apne aap save hota hai.</p>
+  <p class="note" style="margin:10px 0 4px">Line</p><div class="seg" id="sV"><button data-v="33">33 KV</button><button data-v="11">11 KV</button></div>
+  <p class="note" style="margin:10px 0 4px">Survey ka tarika</p><div class="seg" id="sMode"><button data-v="dist">Doori + mod</button><button data-v="gps">GPS location</button></div>
+  <p class="note" id="modeHint"></p>
+  <div class="grid" style="margin-top:8px">
+   <label class="f">Line ka naam<input data-m="name" placeholder="jaise Benduli - Veerpur"></label>
+   <label class="f">Starting point (English)<input data-m="from" placeholder="132 KV S/S Benduli"></label>
+   <label class="f">Ending point (English)<input data-m="to" placeholder="33/11 KV S/S Veerpur"></label>
+   <label class="f">Gaon<input data-m="village"></label><label class="f">District<input data-m="dist" placeholder="Gonda"></label><label class="f">Feeder<input data-m="feeder"></label>
+   <label class="f">Survey tareekh<input data-m="date" type="date"></label>
+   <label class="f" id="wDir">Shuru me line kis disha me<select data-m="dir"><option value="E">Purab (East)</option><option value="N">Uttar (North)</option><option value="W">Paschim (West)</option><option value="S">Dakshin (South)</option><option value="NE">Uttar-purab</option><option value="SE">Dakshin-purab</option><option value="NW">Uttar-paschim</option><option value="SW">Dakshin-paschim</option></select></label>
+   <label class="f w">Name of work (khali = auto)<textarea data-m="work" id="mWork"></textarea></label>
+   <label class="f w">Division<input data-m="div"></label><label class="f">Sub-division<input data-m="sdiv"></label>
+   <label class="f">Major / minor head<input data-m="head"></label><label class="f">Signature row (| se alag)<input data-m="sign"></label>
+  </div>
+  <h3>Abstract ki extra lines</h3>
+  <div class="grid"><label class="f">ROW / file / liaisoning (Rs.)<input id="aRow" type="number" min="0" step="1000"></label></div>
+  <div id="xtra"></div><button class="btn s" id="xAdd" type="button">+ extra line jodo</button>
+ </section>
+
+ <section id="s-rules" hidden>
+  <h2>Line rules (aapke estimate ke hisaab se)</h2>
+  <p class="note">Pole span, kaunsa support kahan lagega, conductor aur cable. Ye badalte hi drawing aur estimate dono naye ban jaate hain.</p>
+  <div class="grid" id="rules"></div>
+  <div class="row" style="margin-top:12px"><button class="btn s" id="bRuleReset" type="button">Default rules wapas</button></div>
+ </section>
+
+ <section id="s-lc" hidden>
+  <h2>Line chart (pole schedule)</h2>
+  <p class="note">Support type apne aap: dono taraf ke span ka mod ≤ <span id="ra1"></span>° par SP, ≤ <span id="ra3"></span>° par TP, usse zyada 4P; shuru/aakhir par END-DP; UG ke dono sire CE-DP; har <span id="rse"></span> pole par section DP; tapping par 4P. Kisi pole ko badalna ho to table me chuno.</p>
+  <div class="row" style="margin:8px 0"><button class="btn s" id="bOvrReset" type="button">Sab manual badlav hatao</button></div>
+  <div class="scroll"><table id="lcTab"></table></div>
+ </section>
+
+ <section id="s-est" hidden>
+  <h2>Estimate sheets</h2>
+  <p class="note">Excel me yahi sheets formulas ke saath jaati hain: Abstract, Allocation, Estimate, Annexure, Decentralized, Centralized, Line Chart.</p>
+  <div id="chk"></div>
+  <div class="sheetnav" id="shNav"></div>
+  <div class="scroll" id="shView"></div>
+ </section>
+</main>
+<div class="modal" id="modal" hidden><div class="card"><p id="mText" style="margin-top:0"></p><div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" id="mNo">Nahi</button><button class="btn p" id="mYes">Haan</button></div></div></div>
+<div class="modal" id="pdfM" hidden><div class="card"><h2 style="margin-top:0">Line chart PDF</h2>
+ <p class="note" style="margin:0 0 6px">Kis sheet par print karna hai? (Landscape)</p><div class="seg" id="pdfSz"><button data-v="A4">A4</button><button data-v="A3">A3</button><button data-v="A2">A2</button></div>
+ <p class="note">Sheet 1: poori line drawing, poles, span, mod, crossing, UG cable, legend aur title block. Sheet 2 se: har pole ki chainage, span, mod, pole, remarks aur material summary. Print me "Actual size / 100%" aur wahi paper size chuno.</p>
+ <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" id="pdfNo" type="button">Band karo</button><button class="btn p" id="pdfGo" type="button">PDF download</button></div></div></div>
+<div class="toast" id="toast" hidden></div>
+<script>const DATA={"LS":{"33":{"PCC9":{"SP":{"no":"SCHEDULE-1A","t":"33 KV SINGLE LINE SUPPORT ON PCC POLE 09 MTR LONG","c":[["9.0 M Long PCC Pole","No.",4963,1],["V-type cross arm 100x50x6 mm, MS Channel 9.6 Kg./mtr","No.",1342,1],["33 KV Polymeric Pin Insulator with Nut & Washer","No.",395,3],["Earthing of pole by MS earthing rod 20x2500 mm and 6 SWG earthing/GI wire etc","No.",650,1]],"d":[["Holding clamp for PCC-Cross arm","No",351,1],["Stone Pad 300x300x75mm","No.",165,1],["Armour rod with ferule","Set.",462,3],["Earth wire clamp with Bolts & Nuts","No.",263,1],["Number Plates with clamp, nuts & bolts","No.",236,1],["Danger Board with clamp for 33 KV","No.",289,1],["GI Barbed wire (2kg./pole)","Kg.",163,2],["Aluminium binding wire- 6 swg","Kg.",471,0.5],["Bolts, Nuts & Washer all sizes","Kg.",220,1],["Concreting & grouting of support (0.268 cu.mtr/pole)","No.",989,1],["F-bracket","No.",475,1]]},"DP":{"no":"SCHEDULE-2A","t":"33 KV SECTION DOUBLE POLE SUPPORT ON PCC POLE 09 MTR LONG","c":[["9.0 M Long PCC Pole","No.",4963,2],["Polymeric Disc Insulator (B&S. Type) -70 KN 33 KV","No.",224,6],["Disc Fittings-70 KN (B&S. Type)","No.",307,6],["33 KV Polymeric Pin Insulator with Nut & Washer","No.",395,3],["M.S. Angle Iron 65x65x6mm, 4300 mm long 2 no. Bracing, with 4 clamps (5.8 kg./m)","Set.",4215,1],["M.S. Angle Iron 65x65x6mm, 3200 mm long with clamps for Dropper (5.8 kg./m)","No.",2851,1],["Top chanel 125X65mm, 3200 mm long (13.10 Kg./m) with clamp","No.",2123,1],["Earthing of pole by MS earthing rod 20x2500 mm and 6 SWG earthing/GI wire etc","No.",650,2],["Complete Stay (GI Stay rod 20x1800 mm, Stay 7/8 SWG 10 Kg. Stay clamp, bolts & washer with concrete Grouting","No.",2870,8]],"d":[["Stone Pad 300x300x75mm","No.",165,2],["Earth wire clamp with Bolts & Nuts","No.",263,2],["P.G. Clamps","Set.",129,12],["Number Plates with clamp, nuts & bolts","No.",236,1],["Danger Board with clamp for 33 KV","No.",289,1],["GI Barbed wire (2kg./pole)","Kg.",163,4],["Aluminium binding wire- 6 swg","Kg.",471,1],["Bolts, Nuts & Washer all sizes","Kg.",220,3],["Concreting & grouting of support (0.268 cu.mtr/pole)","No.",989,2],["E-bracket","No.",422,3]]},"TP":{"no":"SCHEDULE-3A","t":"33 KV TRI POLE SUPPORT ON PCC POLE 09 MTR LONG","c":[["9.0 M Long PCC Pole","No.",4963,3],["Polymeric Disc Insulator (B&S. Type) -70 KN 33 KV","No.",224,6],["Disc Fittings-70 KN (B&S. Type)","No.",307,6],["33 KV Polymeric Pin Insulator with Nut & Washer","No.",395,6],["M.S. Angle Iron 65x65x6mm, 4300 mm long 6 no. Bracing, with 12 clamps (5.8 kg./m)","Set.",4215,3],["M.S. Angle Iron 65x65x6mm, 3200 mm long with clamps for Dropper (5.8 kg./m)","No.",2851,2],["Top chanel 125X65mm, 3200 mm long (13.10 Kg./m) with clamp","No.",2123,3],["Earthing of pole by MS earthing rod 20x2500 mm and 6 SWG earthing/GI wire etc","No.",650,3],["Complete Stay (GI Stay rod 20x1800 mm, Stay 7/8 SWG 10 Kg. Stay clamp, bolts & washer with concrete Grouting","No.",2870,8]],"d":[["Stone Pad 300x300x75mm","No.",165,3],["Earth wire clamp with Bolts & Nuts","No.",263,3],["P.G. Clamps","Set.",129,12],["Number Plates with clamp, nuts & bolts","No.",236,1],["Danger Board with clamp for 33 KV","No.",289,1],["GI Barbed wire (2kg./pole)","Kg.",163,6],["Aluminium binding wire- 6 swg","Kg.",471,1.5],["Bolts, Nuts & Washer all sizes","Kg.",220,4],["Concreting & grouting of support (0.268 cu.mtr/pole)","No.",989,3],["E-bracket","No.",422,6]]},"FP":{"no":"SCHEDULE-4A","t":"33 KV FOUR POLE SUPPORT ON PCC POLE 09 MTR LONG","c":[["9.0 M Long PCC Pole","No.",4963,4],["Polymeric Disc Insulator (B&S. Type) -70 KN 33 KV","No.",224,6],["Disc Fittings-70 KN (B&S. Type)","No.",307,6],["33 KV Polymeric Pin Insulator with Nut & Washer","No.",395,6],["M.S. Angle Iron 65x65x6mm, 4300 mm long 8 no. Bracing, with 16 clamps (5.8 kg./m)","Set.",4215,4],["M.S. Angle Iron 65x65x6mm, 3200 mm long with clamps for Dropper (5.8 kg./m)","No.",2851,2],["Top chanel 125X65mm, 3200 mm long (13.10 Kg./m) with clamp","No.",2123,4],["Earthing of pole by MS earthing rod 20x2500 mm and 6 SWG earthing/GI wire etc","No.",650,4],["Complete Stay (GI Stay rod 20x1800 mm, Stay 7/8 SWG 10 Kg. Stay clamp, bolts & washer with concrete Grouting","No.",2870,8]],"d":[["Stone Pad 300x300x75mm","No.",165,4],["Earth wire clamp with Bolts & Nuts","No.",263,4],["P.G. Clamps","Set.",129,12],["Number Plates with clamp, nuts & bolts","No.",236,1],["Danger Board with clamp for 33 KV","No.",289,1],["GI Barbed wire (2kg./pole)","Kg.",163,8],["Aluminium binding wire- 6 swg","Kg.",471,2],["Bolts, Nuts & Washer all sizes","Kg.",220,5],["Concreting & grouting of support (0.268 cu.mtr/pole)","No.",989,4],["E-bracket","No.",422,6]]},"CE":{"no":"SCHEDULE-5A","t":"33 KV CABLE EXPOSER TYPE DOUBLE POLE SUPPORT ON PCC POLE 09 Mtr. LONG","c":[["9.0 M Long PCC Pole","No.",4963,2],["33 KV Polymeric Pin Insulator with Nut & Washer","No.",395,9],["M.S. Angle Iron 65x65x6, 3200 mm long, 5.8 Kg/Mtr. for cable with clamp.","No.",2851,3],["MS chanel 125X65mm (3200mm) long with Clamp","No.",2123,2],["Earthing of pole by MS earthing rod 20x2500 mm and 6 SWG earthing/GI wire etc","No.",650,2],["Single core PVC Cable 1x250","Mtr.",292,18]],"d":[["Stone Pad 300x300x75 MM","No.",165,2],["Earth wire clamp with Bolts & Nuts","No.",263,2],["Number Plates with clamp, nuts & bolts","No.",236,1],["Danger Board with clamp for 33 KV","No.",289,1],["GI Barbed wire (2kg./pole)","Kg.",163,4],["Bolts, Nuts & Washer all sizes","Kg.",220,3],["Concreting & grouting of support (0.268 cu.mtr/pole)","No.",989,2],["E-bracket","No.",422,9],["Aluminium Lug","No.",85,12]]},"END":{"no":"SCHEDULE-6A","t":"33 KV END TYPE DOUBLE POLE SUPPORT ON PCC POLE 09 Mtr. LONG","c":[["9.0 M Long PCC Pole","No.",4963,2],["Polymeric Disc Insulator (B&S. Type) -70 KN 33 KV","No.",224,3],["Disc Fittings-70 KN (B&S. Type)","No.",307,3],["M.S. Angle Iron 65x65x6mm, 3200 mm long 5.8 Kg./Mtr. For cable with clamp.","No.",2851,2],["M.S. Angle Iron 65x65x6mm, 4300 mm long 2 no. Bracing, with 4 clamps (5.8 kg./m)","Set.",4215,1],["Top chanel 125X65mm, 3200 mm long (13.10 Kg./m) with clamp","No.",2123,1],["Earthing of pole by MS earthing rod 20x2500 mm and 6 SWG earthing/GI wire etc","No.",650,2],["Complete Stay (GI Stay rod 20x1800 mm, Stay 7/8 SWG 10 Kg. Stay clamp, bolts & washer with concrete Grouting","No.",2870,4]],"d":[["Stone Pad 300x300x75 MM","No.",165,2],["Earth wire clamp with Bolts & Nuts","No.",263,2],["P.G. Clamps","Set.",129,6],["Number Plates with clamp, nuts & bolts","No.",236,1],["Danger Board with clamp for 33 KV","No.",289,1],["GI Barbed wire (2kg./pole)","Kg.",163,4],["Aluminium binding wire- 6 swg","Kg.",471,2],["Bolts, Nuts & Washer all sizes","Kg.",220,3],["Concreting & grouting of support (0.268 cu.mtr/pole)","No.",989,2]]}},"PCC11":{"SP":{"no":"SCHEDULE-1A","t":"33 KV SINGLE LINE SUPPORT ON PCC POLE 11 MTR LONG","c":[["11.0 M Long PCC Pole","No.",8301,1],["V-type cross arm 100x50x6 mm, MS Channel 9.6 Kg./mtr","No.",1342,1],["33 KV Polymeric Pin Insulator with Nut & Washer","No.",395,3],["Earthing of pole by MS earthing rod 20x2500 mm and 6 SWG earthing/GI wire etc","No.",650,1]],"d":[["Holding clamp for PCC-Cross arm","No",351,1],["Stone Pad 300x300x75mm","No.",165,1],["Armour rod with ferule","Set.",462,3],["Earth wire clamp with Bolts & Nuts","No.",263,1],["Number Plates with clamp, nuts & bolts","No.",236,1],["Danger Board with clamp for 33 KV","No.",289,1],["GI Barbed wire (2kg./pole)","Kg.",163,2],["Aluminium binding wire- 6 swg","Kg.",471,0.5],["Bolts, Nuts & Washer all sizes","Kg.",220,1],["Concreting & grouting of support (0.268 cu.mtr/pole)","No.",989,1],["F-bracket","No.",475,1]]},"DP":{"no":"SCHEDULE-2A","t":"33 KV SECTION DOUBLE POLE SUPPORT ON PCC POLE 11 MTR LONG","c":[["11.0 M Long PCC Pole","No.",8301,2],["Polymeric Disc Insulator (B&S. Type) -70 KN 33 KV","No.",224,6],["Disc Fittings-70 KN (B&S. Type)","No.",307,6],["33 KV Polymeric Pin Insulator with Nut & Washer","No.",395,3],["M.S. Angle Iron 65x65x6mm, 4300 mm long 2 no. Bracing, with 4 clamps (5.8 kg./m)","Set.",4215,1],["M.S. Angle Iron 65x65x6mm, 3200 mm long with clamps for Dropper (5.8 kg./m)","No.",2851,1],["Top chanel 125X65mm, 3200 mm long (13.10 Kg./m) with clamp","No.",2123,1],["Earthing of pole by MS earthing rod 20x2500 mm and 6 SWG earthing/GI wire etc","No.",650,2],["Complete Stay (GI Stay rod 20x1800 mm, Stay 7/8 SWG 10 Kg. Stay clamp, bolts & washer with concrete Grouting","No.",2870,8]],"d":[["Stone Pad 300x300x75mm","No.",165,2],["Earth wire clamp with Bolts & Nuts","No.",263,2],["P.G. Clamps","Set.",129,12],["Number Plates with clamp, nuts & bolts","No.",236,1],["Danger Board with clamp for 33 KV","No.",289,1],["GI Barbed wire (2kg./pole)","Kg.",163,4],["Aluminium binding wire- 6 swg","Kg.",471,1],["Bolts, Nuts & Washer all sizes","Kg.",220,3],["Concreting & grouting of support (0.268 cu.mtr/pole)","No.",989,2],["E-bracket","No.",422,3]]},"TP":{"no":"SCHEDULE-3A","t":"33 KV TRI POLE SUPPORT ON PCC POLE 11 MTR LONG","c":[["11.0 M Long PCC Pole","No.",8301,3],["Polymeric Disc Insulator (B&S. Type) -70 KN 33 KV","No.",224,6],["Disc Fittings-70 KN (B&S. Type)","No.",307,6],["33 KV Polymeric Pin Insulator with Nut & Washer","No.",395,6],["M.S. Angle Iron 65x65x6mm, 4300 mm long 6 no. Bracing, with 12 clamps (5.8 kg./m)","Set.",4215,3],["M.S. Angle Iron 65x65x6mm, 3200 mm long with clamps for Dropper (5.8 kg./m)","No.",2851,2],["Top chanel 125X65mm, 3200 mm long (13.10 Kg./m) with clamp","No.",2123,3],["Earthing of pole by MS earthing rod 20x2500 mm and 6 SWG earthing/GI wire etc","No.",650,3],["Complete Stay (GI Stay rod 20x1800 mm, Stay 7/8 SWG 10 Kg. Stay clamp, bolts & washer with concrete Grouting","No.",2870,8]],"d":[["Stone Pad 300x300x75mm","No.",165,3],["Earth wire clamp with Bolts & Nuts","No.",263,3],["P.G. Clamps","Set.",129,12],["Number Plates with clamp, nuts & bolts","No.",236,1],["Danger Board with clamp for 33 KV","No.",289,1],["GI Barbed wire (2kg./pole)","Kg.",163,6],["Aluminium binding wire- 6 swg","Kg.",471,1.5],["Bolts, Nuts & Washer all sizes","Kg.",220,4],["Concreting & grouting of support (0.268 cu.mtr/pole)","No.",989,3],["E-bracket","No.",422,6]]},"FP":{"no":"SCHEDULE-4A","t":"33 KV FOUR POLE SUPPORT ON PCC POLE 11 MTR LONG","c":[["11.0 M Long PCC Pole","No.",8301,4],["Polymeric Disc Insulator (B&S. Type) -70 KN 33 KV","No.",224,6],["Disc Fittings-70 KN (B&S. Type)","No.",307,6],["33 KV Polymeric Pin Insulator with Nut & Washer","No.",395,6],["M.S. Angle Iron 65x65x6mm, 4300 mm long 8 no. Bracing, with 16 clamps (5.8 kg./m)","Set.",4215,4],["M.S. Angle Iron 65x65x6mm, 3200 mm long with clamps for Dropper (5.8 kg./m)","No.",2851,2],["Top chanel 125X65mm, 3200 mm long (13.10 Kg./m) with clamp","No.",2123,4],["Earthing of pole by MS earthing rod 20x2500 mm and 6 SWG earthing/GI wire etc","No.",650,4],["Complete Stay (GI Stay rod 20x1800 mm, Stay 7/8 SWG 10 Kg. Stay clamp, bolts & washer with concrete Grouting","No.",2870,8]],"d":[["Stone Pad 300x300x75mm","No.",165,4],["Earth wire clamp with Bolts & Nuts","No.",263,4],["P.G. Clamps","Set.",129,12],["Number Plates with clamp, nuts & bolts","No.",236,1],["Danger Board with clamp for 33 KV","No.",289,1],["GI Barbed wire (2kg./pole)","Kg.",163,8],["Aluminium binding wire- 6 swg","Kg.",471,2],["Bolts, Nuts & Washer all sizes","Kg.",220,5],["Concreting & grouting of support (0.268 cu.mtr/pole)","No.",989,4],["E-bracket","No.",422,6]]},"CE":{"no":"SCHEDULE-5A","t":"33 KV CABLE EXPOSER TYPE DOUBLE POLE SUPPORT ON PCC POLE 11 Mtr. LONG","c":[["11.0 M Long PCC Pole","No.",8301,2],["33 KV Polymeric Pin Insulator with Nut & Washer","No.",395,9],["M.S. Angle Iron 65x65x6, 3200 mm long, 5.8 Kg/Mtr. for cable with clamp.","No.",2851,3],["MS chanel 125X65mm (3200mm) long with Clamp","No.",2123,2],["Earthing of pole by MS earthing rod 20x2500 mm and 6 SWG earthing/GI wire etc","No.",650,2],["Single core PVC Cable 1x250","Mtr.",292,18]],"d":[["Stone Pad 300x300x75 MM","No.",165,2],["Earth wire clamp with Bolts & Nuts","No.",263,2],["Number Plates with clamp, nuts & bolts","No.",236,1],["Danger Board with clamp for 33 KV","No.",289,1],["GI Barbed wire (2kg./pole)","Kg.",163,4],["Bolts, Nuts & Washer all sizes","Kg.",220,3],["Concreting & grouting of support (0.268 cu.mtr/pole)","No.",989,2],["E-bracket","No.",422,9],["Aluminium Lug","No.",85,12]]},"END":{"no":"SCHEDULE-6A","t":"33 KV END TYPE DOUBLE POLE SUPPORT ON PCC POLE 11 Mtr. LONG","c":[["11.0 M Long PCC Pole","No.",8301,2],["Polymeric Disc Insulator (B&S. Type) -70 KN 33 KV","No.",224,3],["Disc Fittings-70 KN (B&S. Type)","No.",307,3],["M.S. Angle Iron 65x65x6mm, 3200 mm long 5.8 Kg./Mtr. For cable with clamp.","No.",2851,2],["M.S. Angle Iron 65x65x6mm, 4300 mm long 2 no. Bracing, with 4 clamps (5.8 kg./m)","Set.",4215,1],["Top chanel 125X65mm, 3200 mm long (13.10 Kg./m) with clamp","No.",2123,1],["Earthing of pole by MS earthing rod 20x2500 mm and 6 SWG earthing/GI wire etc","No.",650,2],["Complete Stay (GI Stay rod 20x1800 mm, Stay 7/8 SWG 10 Kg. Stay clamp, bolts & washer with concrete Grouting","No.",2870,4]],"d":[["Stone Pad 300x300x75 MM","No.",165,2],["Earth wire clamp with Bolts & Nuts","No.",263,2],["P.G. Clamps","Set.",129,6],["Number Plates with clamp, nuts & bolts","No.",236,1],["Danger Board with clamp for 33 KV","No.",289,1],["GI Barbed wire (2kg./pole)","Kg.",163,4],["Aluminium binding wire- 6 swg","Kg.",471,2],["Bolts, Nuts & Washer all sizes","Kg.",220,3],["Concreting & grouting of support (0.268 cu.mtr/pole)","No.",989,2]]}},"STP11":{"SP":{"no":"SCHEDULE-1","t":"33 KV SINGLE LINE SUPPORT ON ST POLE 11 MTR LONG","c":[["ST Pole 11 Mt Long-SP-55","No.",18529,1],["V-type cross arm 100x50x6 mm, MS Channel 9.6 Kg./mtr","No.",1342,1],["33 KV Polymeric Pin Insulator with Nut & Washer","No.",395,3],["Earthing of pole by MS earthing rod 20x2500 mm and 6 SWG earthing/GI wire etc","No.",650,1]],"d":[["Holding clamp for ST Pole-Cross arm","No",351,1],["Stone Pad 300x300x75 mm","No.",165,1],["Armour rod with ferule","Set.",462,3],["Earth wire clamp with Bolts & Nuts","No.",263,1],["Number Plates with Clamp, nuts & bolts","No.",236,1],["Danger Board with clamp for 33 KV","No.",289,1],["GI Barbed wire (2kg./pole)","Kg.",163,2],["Aluminium binding wire 6 SWG (0.5 kg./pole)","Kg.",471,0.5],["Aluminium Paint","Ltr.",350,1],["Red Oxide Paint","Ltr.",285,1],["Bolts, Nut & Washer all sizes","Kg.",220,1],["Concreting & grouting of support (0.268 cu.mtr/pole)","No.",989,1],["F-bracket","No.",475,1]]},"DP":{"no":"SCHEDULE-2","t":"33 KV SECTION DOUBLE POLE SUPPORT ON ST POLE 11 MTR LONG","c":[["ST Pole 11 Mt Long-SP-55","No.",18529,2],["Polymeric Disc Insulator (B&S. Type) -70 KN 33 KV","No.",224,6],["Disc Fittings-70 KN (B&S. Type)","No.",307,6],["33KV Polymeric Pin Insulator with Nut & Washer","No.",395,3],["M.S. Angle Iron 65x65x6mm, 4300 mm long 2 no. Bracing, with 4 clamps (5.8 kg./m)","Set.",4215,1],["M.S. Angle Iron 65x65x6mm, 3200 mm long with clamps for Dropper (5.8 kg./m)","No.",2851,1],["Top chanel 125x65mm, 3200 mm long (13.10 Kg./m) with clamp","No.",2123,1],["Earthing of pole by MS earthing rod 20x2500 mm and 6 SWG earthing/GI wire etc","No.",650,2],["Complete Stay (GI Stay rod 20x1800 mm, Stay 7/8 SWG 10 Kg. Stay clamp, bolts & washer with concrete Grouting","No.",2870,8]],"d":[["Stone Pad 300x300x75 mm","No.",165,2],["Earth wire clamp with Bolts & Nuts","No.",263,2],["P.G. Clamps","Set.",129,12],["Number Plates with Clamp, nuts & bolts","No.",236,1],["Danger Board with clamp for 33 KV","No.",289,1],["GI Barbed wire (2kg./pole)","Kg.",163,4],["Aluminium binding wire- 6 swg (0.5 kg./pole)","Kg.",471,1],["Aluminium Paint","Ltr.",350,2],["Red Oxide Paint","Ltr.",285,2],["Bolts, Nut & Washer all sizes","Kg.",220,3],["Concreting & grouting of support (0.268 cu.mtr/pole)","No.",989,2],["E-bracket","No.",422,3]]},"TP":{"no":"SCHEDULE-3","t":"33 KV TRI POLE SUPPORT ON ST POLE 11 MTR LONG","c":[["ST Pole 11 Mt Long-SP-55","No.",18529,3],["Polymeric Disc Insulator (B&S. Type) -70 KN 33 KV","No.",224,6],["Disc Fittings-70 KN (B&S. Type)","No.",307,6],["33KV Polymeric Pin Insulator with Nut & Washer","No.",395,6],["M.S. Angle Iron 65x65x6mm, 4300 mm long 6 no. Bracing, with 12 clamps (5.8 kg./m)","Set.",4215,3],["M.S. Angle Iron 65x65x6mm, 3200 mm long with clamps for Dropper (5.8 kg./m)","No.",2851,2],["Top channel 125x65mm, 3200 mm long (13.10 Kg./m) with clamp","No.",2123,3],["Earthing of pole by MS earthing rod 20x2500 mm and 6 SWG earthing/GI wire etc","No.",650,3],["Complete Stay (GI Stay rod 20x1800 mm, Stay 7/8 SWG 10 Kg. Stay clamp, bolts & washer with concrete Grouting","No.",2672,8]],"d":[["Stone Pad 300x300x75 mm","No.",165,3],["Earth wire clamp with Bolts & Nuts","No.",263,3],["P.G. Clamps","Set.",129,12],["Number Plates with Clamp, nuts & bolts","No.",236,1],["Danger Board with clamp for 33 KV","No.",289,1],["GI Barbed wire (2kg./pole)","Kg.",163,6],["Aluminium binding wire- 6 swg (0.5 kg./pole)","Kg.",471,1.5],["Aluminium Paint","Ltr.",350,3],["Red Oxide Paint","Ltr.",285,3],["Bolts, Nut & Washer all sizes","Kg.",220,4],["Concreting & grouting of support (0.268 cu.mtr/pole)","No.",989,3],["E-bracket","No.",422,6]]},"FP":{"no":"SCHEDULE-4","t":"33 KV FOUR POLE SUPPORT ON ST POLE 11 MTR LONG","c":[["ST Pole 11 Mt Long-SP-55","No.",18529,4],["Polymeric Disc Insulator (B&S. Type) -70 KN 33 KV","No.",224,6],["Disc Fittings-70 KN (B&S. Type)","No.",307,6],["33KV Polymeric Pin Insulator with Nut & Washer","No.",395,6],["M.S. Angle Iron 65x65x6mm, 4300 mm long 8 no. Bracing, with 16 clamps (5.8 kg./m)","Set.",4215,4],["M.S. Angle Iron 65x65x6mm, 3200 mm long with clamps for Dropper (5.8 kg./m)","No.",2851,2],["Top chanel 125X65mm, 3200 mm long (13.10 Kg./m) with clamp","No.",2123,4],["Earthing of pole by MS earthing rod 20x2500 mm and 6 SWG earthing/GI wire etc","No.",650,4],["Complete Stay (GI Stay rod 20x1800 mm, Stay 7/8 SWG 10 Kg. Stay clamp, bolts & washer with concrete Grouting","No.",2870,8]],"d":[["Stone Pad 300x300x75 mm","No.",165,4],["Earth wire clamp with Bolts & Nuts","No.",263,4],["P.G. Clamps","Set.",129,12],["Number Plates with Clamp, nuts & bolts","No.",236,1],["Danger Board with clamp for 33 KV","No.",289,1],["GI Barbed wire (2kg./pole)","Kg.",163,8],["Aluminium binding wire- 6 swg (0.5 kg./pole)","Kg.",471,2],["Aluminium Paint","Ltr.",350,4],["Red Oxide Paint","Ltr.",285,4],["Bolts, Nut & Washer all sizes","Kg.",220,5],["Concreting & grouting of support (0.268 cu.mtr/pole)","No.",989,4],["E-bracket","No.",422,6]]},"CE":{"no":"SCHEDULE-5","t":"33 KV CABLE EXPOSER TYPE DOUBLE POLE SUPPORT ON ST POEL 11 Mtr. LONG","c":[["ST Pole 11 Mt Long-SP-55","No.",18529,2],["33KV Polymeric Pin Insulator with Nut & Washer","No.",395,9],["M.S. Angle Iron 65x65x6, 3200 mm long, 5.8 Kg/Mtr. for cable with Clamp","No.",2851,3],["MS chanel 125X65mm, (3200 mm) long with clamp","No.",2123,2],["Earthing of pole by MS earthing rod 20x2500 mm and 6 SWG earthing/GI wire etc","No.",650,2],["Single core PVC Cable 1x240","Mtr.",292,18]],"d":[["Stone Pad 300x300x75 mm","No.",165,2],["Earth wire clamp with Bolts & Nuts","No.",263,2],["Number Plates with Clamp, nuts & bolts","No.",236,1],["Danger Board with clamp for 33 KV","No.",289,1],["GI Barbed wire (2kg./pole)","Kg.",163,4],["Aluminium Paint","Ltr.",350,2],["Red Oxide Paint","Ltr.",285,2],["Bolts, Nut & Washer all sizes","Kg.",220,3],["Concreting & grouting of support (0.268 cu.mtr/pole)","No.",989,2],["E-bracket","No.",422,9],["Aluminium Lug","No.",85,12]]},"END":{"no":"SCHEDULE-6","t":"33 KV END TYPE DOUBLE POLE SUPPORT ON ST POLE 11 Mtr. LONG","c":[["ST Pole 11 Mt Long-SP-55","No.",18529,2],["Polymeric Disc Insulator (B&S. Type) -70 KN 33 KV","No.",224,3],["Disc Fittings-70 KN (B&S. Type)","No.",307,3],["M.S. Angle Iron 65x65x6, 3200 mm long, 5.8 Kg/Mtr. for cable with Clamp","No.",2851,2],["M.S. Angle Iron 65x65x6mm, 4300 mm long 2 no. Bracing, with 4 clamps (5.8 kg./m)","Set.",4215,1],["Top chanel 125X65mm, 3200 mm long (13.10 Kg./m) with clamp","No.",2123,1],["Earthing of pole by MS earthing rod 20x2500 mm and 6 SWG earthing/GI wire etc","No.",650,2],["Complete Stay (GI Stay rod 20x1800 mm, Stay 7/8 SWG 10 Kg. Stay clamp, bolts & washer with concrete Grouting","No.",2870,4]],"d":[["Stone Pad 300x300x75 mm","No.",165,2],["Earth wire clamp with Bolts & Nuts","No.",263,2],["P.G. Clamps","Set.",129,6],["Number Plates with Clamp, nuts & bolts","No.",236,1],["Danger Board with clamp for 33 KV","No.",289,1],["GI Barbed wire (2kg./pole)","Kg.",163,4],["Aluminium binding wire- 6 swg (0.5 kg./pole)","Kg.",471,1],["Aluminium Paint","Ltr.",350,2],["Red Oxide Paint","Ltr.",285,2],["Bolts, Nut & Washer all sizes","Kg.",220,3],["Concreting & grouting of support (0.268 cu.mtr/pole)","No.",989,2]]}},"STP13":{"SP":{"no":"SCHEDULE-1 (B)","t":"33 KV SINGLE LINE SUPPORT ON ST POLE 13 MTR LONG","c":[["ST Pole 13 Mt Long-SP-70","No.",26259,1],["V-type cross arm 100x50x6 mm, MS Channel 9.6 Kg./mtr","No.",1342,1],["33 KV Polymeric Pin Insulator with Nut & Washer","No.",395,3],["Earthing of pole by MS earthing rod 20x2500 mm and 6 SWG earthing/GI wire etc","No.",650,1]],"d":[["Holding clamp for ST Pole-Cross arm","No",351,1],["Stone Pad 300x300x75 mm","No.",165,1],["Armour rod with ferule","Set.",462,3],["Earth wire clamp with Bolts & Nuts","No.",263,1],["Number Plates with Clamp, nuts & bolts","No.",236,1],["Danger Board with clamp for 33 KV","No.",289,1],["GI Barbed wire (2kg./pole)","Kg.",163,2],["Aluminium binding wire 6 SWG (0.5 kg./pole)","Kg.",471,0.5],["Aluminium Paint","Ltr.",350,1],["Red Oxide Paint","Ltr.",285,1],["Bolts, Nut & Washer all sizes","Kg.",220,1],["Concreting & grouting of support (0.268 cu.mtr/pole)","No.",989,1],["F-bracket","No.",475,1]]},"DP":{"no":"SCHEDULE-2 (B)","t":"33 KV SECTION DOUBLE POLE SUPPORT ON ST POLE 13 MTR LONG","c":[["ST Pole 13 Mt Long-SP-70","No.",26259,2],["Polymeric Disc Insulator (B&S. Type) -70 KN 33 KV","No.",224,6],["Disc Fittings-70 KN (B&S. Type)","No.",307,6],["33KV Polymeric Pin Insulator with Nut & Washer","No.",395,3],["M.S. Angle Iron 65x65x6mm, 4300 mm long 2 no. Bracing, with 4 clamps (5.8 kg./m)","Set.",4215,1],["M.S. Angle Iron 65x65x6mm, 3200 mm long with clamps for Dropper (5.8 kg./m)","No.",2851,1],["Top chanel 125x65mm, 3200 mm long (13.10 Kg./m) with clamp","No.",2123,1],["Earthing of pole by MS earthing rod 20x2500 mm and 6 SWG earthing/GI wire etc","No.",650,2],["Complete Stay (GI Stay rod 20x1800 mm, Stay 7/8 SWG 10 Kg. Stay clamp, bolts & washer with concrete Grouting","No.",2870,8]],"d":[["Stone Pad 300x300x75 mm","No.",165,2],["Earth wire clamp with Bolts & Nuts","No.",263,2],["P.G. Clamps","Set.",129,12],["Number Plates with Clamp, nuts & bolts","No.",236,1],["Danger Board with clamp for 33 KV","No.",289,1],["GI Barbed wire (2kg./pole)","Kg.",163,4],["Aluminium binding wire- 6 swg (0.5 kg./pole)","Kg.",471,1],["Aluminium Paint","Ltr.",350,2],["Red Oxide Paint","Ltr.",285,2],["Bolts, Nut & Washer all sizes","Kg.",220,3],["Concreting & grouting of support (0.268 cu.mtr/pole)","No.",989,2],["E-bracket","No.",422,3]]},"TP":{"no":"SCHEDULE-3 (B)","t":"33 KV TRI POLE SUPPORT ON ST POLE 13 MTR LONG","c":[["ST Pole 13 Mt Long-SP-70","No.",26259,3],["Polymeric Disc Insulator (B&S. Type) -70 KN 33 KV","No.",224,6],["Disc Fittings-70 KN (B&S. Type)","No.",307,6],["33KV Polymeric Pin Insulator with Nut & Washer","No.",395,6],["M.S. Angle Iron 65x65x6mm, 4300 mm long 6 no. Bracing, with 12 clamps (5.8 kg./m)","Set.",4215,3],["M.S. Angle Iron 65x65x6mm, 3200 mm long with clamps for Dropper (5.8 kg./m)","No.",2851,2],["Top channel 125x65mm, 3200 mm long (13.10 Kg./m) with clamp","No.",2123,3],["Earthing of pole by MS earthing rod 20x2500 mm and 6 SWG earthing/GI wire etc","No.",650,3],["Complete Stay (GI Stay rod 20x1800 mm, Stay 7/8 SWG 10 Kg. Stay clamp, bolts & washer with concrete Grouting","No.",2870,8]],"d":[["Stone Pad 300x300x75 mm","No.",165,3],["Earth wire clamp with Bolts & Nuts","No.",263,3],["P.G. Clamps","Set.",129,12],["Number Plates with Clamp, nuts & bolts","No.",236,1],["Danger Board with clamp for 33 KV","No.",289,1],["GI Barbed wire (2kg./pole)","Kg.",163,6],["Aluminium binding wire- 6 swg (0.5 kg./pole)","Kg.",471,1.5],["Aluminium Paint","Ltr.",350,3],["Red Oxide Paint","Ltr.",285,3],["Bolts, Nut & Washer all sizes","Kg.",220,4],["Concreting & grouting of support (0.268 cu.mtr/pole)","No.",989,3],["E-bracket","No.",422,6]]},"FP":{"no":"SCHEDULE-4 (B)","t":"33 KV FOUR POLE SUPPORT ON ST POLE 13 MTR LONG","c":[["ST Pole 13 Mt Long-SP-70","No.",26259,4],["Polymeric Disc Insulator (B&S. Type) -70 KN 33 KV","No.",224,6],["Disc Fittings-70 KN (B&S. Type)","No.",307,6],["33KV Polymeric Pin Insulator with Nut & Washer","No.",395,6],["M.S. Angle Iron 65x65x6mm, 4300 mm long 8 no. Bracing, with 16 clamps (5.8 kg./m)","Set.",4215,4],["M.S. Angle Iron 65x65x6mm, 3200 mm long with clamps for Dropper (5.8 kg./m)","No.",2851,2],["Top chanel 125X65mm, 3200 mm long (13.10 Kg./m) with clamp","No.",2123,4],["Earthing of pole by MS earthing rod 20x2500 mm and 6 SWG earthing/GI wire etc","No.",650,4],["Complete Stay (GI Stay rod 20x1800 mm, Stay 7/8 SWG 10 Kg. Stay clamp, bolts & washer with concrete Grouting","No.",2870,8]],"d":[["Stone Pad 300x300x75 mm","No.",165,4],["Earth wire clamp with Bolts & Nuts","No.",263,4],["P.G. Clamps","Set.",129,12],["Number Plates with Clamp, nuts & bolts","No.",236,1],["Danger Board with clamp for 33 KV","No.",289,1],["GI Barbed wire (2kg./pole)","Kg.",163,8],["Aluminium binding wire- 6 swg (0.5 kg./pole)","Kg.",471,2],["Aluminium Paint","Ltr.",350,4],["Red Oxide Paint","Ltr.",285,4],["Bolts, Nut & Washer all sizes","Kg.",220,5],["Concreting & grouting of support (0.268 cu.mtr/pole)","No.",989,4],["E-bracket","No.",422,6]]},"END":{"no":"SCHEDULE-6 (B)","t":"33 KV END TYPE DOUBLE POLE SUPPORT ON ST POLE 13 Mtr. LONG","c":[["ST Pole 13 Mt Long-SP-70","No.",26259,2],["Polymeric Disc Insulator (B&S. Type) -70 KN 33 KV","No.",224,3],["Disc Fittings-70 KN (B&S. Type)","No.",307,3],["M.S. Angle Iron 65x65x6, 3200 mm long, 5.8 Kg/Mtr. for cable with Clamp","No.",2851,2],["M.S. Angle Iron 65x65x6mm, 4300 mm long 2 no. Bracing, with 4 clamps (5.8 kg./m)","Set.",4215,1],["Top chanel 125X65mm, 3200 mm long (13.10 Kg./m) with clamp","No.",2123,1],["Earthing of pole by MS earthing rod 20x2500 mm and 6 SWG earthing/GI wire etc","No.",650,2],["Complete Stay (GI Stay rod 20x1800 mm, Stay 7/8 SWG 10 Kg. Stay clamp, bolts & washer with concrete Grouting","No.",2870,4]],"d":[["Stone Pad 300x300x75 mm","No.",165,2],["Earth wire clamp with Bolts & Nuts","No.",263,2],["P.G. Clamps","Set.",129,6],["Number Plates with Clamp, nuts & bolts","No.",236,1],["Danger Board with clamp for 33 KV","No.",289,1],["GI Barbed wire (2kg./pole)","Kg.",163,4],["Aluminium binding wire- 6 swg (0.5 kg./pole)","Kg.",471,1],["Aluminium Paint","Ltr.",350,2],["Red Oxide Paint","Ltr.",285,2],["Bolts, Nut & Washer all sizes","Kg.",220,3],["Concreting & grouting of support (0.268 cu.mtr/pole)","No.",989,2]]}}},
+"11":{"PCC8.5":{"SP":{"no":"SCHEDULE-21A","t":"11 KV SINGLE LINE SUPPORT ON PCC 8.5 M TR LONG","c":[["8.5 M Long PCC Pole","No.",2847,1],["V-type cross arm 65x65x6 mm","No.",774,1],["11 KV Polymeric Pin Insulator with Nut & Washer","No.",144,3],["Earthing of pole by MS earthing rod 20x2500 mm and 6 SWG earthing/GI wire etc","No.",650,1]],"d":[["Holding clamp for PCC Pole-Cross arm","No",351,1],["Stone Pad 300x300x75 MM","No.",165,1],["Armour rod with ferule","Set.",462,3],["Earth wire clamp with Bolts & Nuts","No.",263,1],["Painting Number Mark with Paint","No.",36,1],["Danger Plate with clamp & Bolt for 11 KV","No.",289,1],["GI Barbed wire (1kg./pole)","Kg.",163,1],["Aluminium binding wire (6mm dia)","Kg.",460,0.1],["Bolts, Nut & Washer all sizes","Kg.",220,1],["Concreting & grouting of support (0.268 cu.mtr/pole)","No.",989,1],["F-bracket with Bolts & Nut","No.",355,1]]},"DP":{"no":"SCHEDULE-24A","t":"11 KV SECTION DOUBLE POLE SUPPORT ON PCC POLE 8.5 MTR LONG","c":[["8.5 M Long PCC Pole","No.",2847,2],["Polymeric Disc Insulator (T&C Type)-45KN 11 KV","No.",124,6],["Disc Fittings-45KN (T&C Type)","No.",125,6],["11 KV Polymeric Pin Insulator with Nut & Washer","No.",144,3],["M.S. Angle Iron 65x65x6mm, 2700 mm long 2 no Bracing with 4 clamp.","Set.",3052,1],["Top chanel 100X50mm, 2240 mm long (9.6 Kg./m) with clamp","No.",1103,1],["Earthing of pole by MS earthing rod 20x2500 mm and 6 SWG earthing/GI wire etc","No.",650,2],["Complete Stay (GI Stay rod 16x1800 mm, Stay 7/10 SWG 5 Kg. Stay clamp, bolts & washer with concrete Grouting","No.",2200,6]],"d":[["Stone Pad 300x300x75 mm","No.",165,2],["Earth wire clamp with Bolts & Nuts","No.",263,2],["P.G. Clamps","Set.",129,6],["Painting Number Mark with Paint","No.",36,1],["Danger Plate with clamp & Bolt for 11 KV","No.",289,1],["GI Barbed wire (1kg./pole)","Kg.",163,2],["Aluminium binding wire (6mm dia)","Kg.",460,0.2],["Bolts, Nut & Washer all sizes","Kg.",220,3],["Concreting & grouting of support (0.268 cu.mtr/pole)","No.",989,2],["E-bracket","No.",422,3]]},"TP":{"no":"SCHEDULE-25A","t":"11 KV TRI POLE SUPPORT ON PCC POLE 8.5 MTR LONG","c":[["8.5 M Long PCC Pole","No.",2847,3],["Polymeric Disc Insulator (T&C Type)-45KN 11 KV","No.",124,6],["Disc Fittings-45KN (T&C Type)","No.",125,6],["11 KV Polymeric Pin Insulator with Nut & Washer","No.",144,6],["M.S. Angle Iron 65x65x6mm, 2700 mm long 6 no. Bracing with 12 clamp.","Set.",3052,3],["Top chanel 100X50mm, 2240 mm long (9.6 Kg./m) with clamp","No.",1103,3],["Earthing of pole by MS earthing rod 20x2500 mm and 6 SWG earthing/GI wire etc","No.",650,3],["Complete Stay (GI Stay rod 16x1800 mm, Stay 7/10 SWG 5 Kg. Stay clamp, bolts & washer with concrete Grouting","No.",2200,6]],"d":[["Stone Pad 300x300x75 mm","No.",165,3],["Earth wire clamp with Bolts & Nuts","No.",263,3],["P.G. Clamps","Set.",129,6],["Painting Number Mark with Paint","No.",36,1],["Danger Plate with clamp & Bolt for 11 KV","No.",289,1],["GI Barbed wire (1kg./pole)","Kg.",163,3],["Aluminium binding wire (6mm dia)","Kg.",460,0.3],["Bolts, Nut & Washer all sizes","Kg.",220,4],["Concreting & grouting of support (0.268 cu.mtr/pole)","No.",989,3],["E-bracket","No.",422,6]]},"FP":{"no":"SCHEDULE-26A","t":"11 KV FOUR POLE SUPPORT ON PCC POLE 8.5 MTR LONG","c":[["8.5 M Long PCC Pole","No.",2847,4],["Polymeric Disc Insulator (T&C Type)-45KN 11 KV","No.",124,6],["Disc Fittings-45KN (T&C Type)","No.",125,6],["11 KV Polymeric Pin Insulator with Nut & Washer","No.",144,6],["M.S. Angle Iron 65x65x6mm, 2700 mm long 8 no. Bracing with 16 clamp.","Set.",3052,4],["Top chanel 100X50mm, 2240 mm long (9.6 Kg./m) with clamp","No.",1103,4],["Earthing of pole by MS earthing rod 20x2500 mm and 6 SWG earthing/GI wire etc","No.",650,4],["Complete Stay (GI Stay rod 16x1800 mm, Stay 7/10 SWG 5 Kg. Stay clamp, bolts & washer with concrete Grouting","No.",2200,8]],"d":[["Stone Pad 300x300x75 MM","No.",165,4],["Earth wire clamp with Bolts & Nuts","No.",263,4],["P.G. Clamps","Set.",129,6],["Painting Number Mark with Paint","No.",36,1],["Danger Plate with clamp & Bolt for 11 KV","No.",289,1],["GI Barbed wire (1kg./pole)","Kg.",163,4],["Aluminium binding wire (6mm dia)","Kg.",460,0.4],["Bolts, Nut & Washer all sizes","Kg.",220,5],["Concreting & grouting of support (0.268 cu.mtr/pole)","No.",989,4],["E-bracket","No.",422,6]]},"CE":{"no":"SCHEDULE-27A","t":"11 KV CABLE EXPOSER TYPE DOUBLE POLE SUPPORT ON PCC POLE 8.5 Mtr. LONG","c":[["8.5 M Long PCC Pole","No.",2847,2],["Polymeric Pin Insulator (T&C Type)-45KN 11 KV","No.",144,9],["M.S. Angle Iron 65x65x6, 2240 mm long 5.8 Kg/Mtr. for cable with clamp","No.",1268,2],["MS chanel 100X50mm, (2240 mm) long (9.6 Kg./m) for Cable Exposer DP with clamp","No.",1103,2],["Earthing of pole by MS earthing rod 20x2500 mm and 6 SWG earthing/GI wire etc","No.",650,2],["Single core PVC Cable 1x240","Mtr.",292,18]],"d":[["Stone Pad 300x300x75 mm","No.",165,2],["Earth wire clamp with Bolts & Nuts","No.",263,2],["Painting Number Mark with Paint","No.",36,1],["Danger Plate with clamp & Bolt for 11 KV","No.",289,1],["GI Barbed wire (1kg./pole)","Kg.",163,2],["Bolts, Nut & Washer all sizes","Kg.",220,3],["Concreting & grouting of support (0.268 cu.mtr/pole)","No.",989,2],["E-bracket","No.",422,9],["Aluminium Lug","No.",85,12]]},"END":{"no":"SCHEDULE-28A","t":"11 KV END TYPE DOUBLE POLE SUPPORT ON PCC POLE 8.5 Mtr. LONG","c":[["8.5 M Long PCC Pole","No.",2847,2],["Polymeric Disc Insulator (T&C Type)-45KN 11 KV","No.",124,3],["Disc Fittings-45KN (T&C Type)","No.",125,3],["M.S. Angle Iron 65x65x6, 2240 mm long 5.8 Kg/Mtr. for cable with clamp","No.",1268,2],["MS Angle Iron 65x65x6mm 2700 mm long 2 no bracing with 4 clamp","Set.",3052,1],["Top Channel 100x50mm, 2240mm long (9.6 Kg/m.) with clamp","No.",1103,1],["Earthing of pole by MS earthing rod 20x2500 mm and 6 SWG earthing/GI wire etc","No.",650,2],["Complete Stay (GI Stay rod 16x1800 mm, Stay 7/10 SWG 5 Kg. Stay clamp, bolts & washer with concrete Grouting","No.",2200,4]],"d":[["Stone Pad 300x300x75 mm","No.",165,2],["Earth wire clamp with Bolts & Nuts","No.",263,2],["P.G. Clamps","Set.",129,3],["Painting Number Mark with Paint","No.",36,1],["Danger Plate with clamp & Bolt for 11 KV","No.",289,1],["GI Barbed wire (1kg./pole)","Kg.",163,2],["Aluminium binding wire (6mm dia)","Kg.",460,0.2],["Bolts, Nut & Washer all sizes","Kg.",220,3],["Concreting & grouting of support (0.268 cu.mtr/pole)","No.",989,2]]}},"PCC11":{"SP":{"no":"SCHEDULE-21A","t":"11 KV SINGLE LINE SUPPORT ON PCC 11 MTR LONG","c":[["11 M Long PCC Pole","No.",8301,1],["V-type cross arm 65x65x6 mm","No.",774,1],["11 KV Polymeric Pin Insulator with Nut & Washer","No.",144,3],["Earthing of pole by MS earthing rod 20x2500 mm and 6 SWG earthing/GI wire etc","No.",650,1]],"d":[["Holding clamp for PCC Pole-Cross arm","No",351,1],["Stone Pad 300x300x75 MM","No.",165,1],["Armour rod with ferule","Set.",462,3],["Earth wire clamp with Bolts & Nuts","No.",263,1],["Painting Number Mark with Paint","No.",36,1],["Danger Plate with clamp & Bolt for 11 KV","No.",289,1],["GI Barbed wire (1kg./pole)","Kg.",163,1],["Aluminium binding wire (6mm dia)","Kg.",460,0.1],["Bolts, Nut & Washer all sizes","Kg.",220,1],["Concreting & grouting of support (0.268 cu.mtr/pole)","No.",989,1],["F-bracket with Bolts & Nut","No.",355,1]]},"DP":{"no":"SCHEDULE-24A","t":"11 KV SECTION DOUBLE POLE SUPPORT ON PCC POLE 11 MTR LONG","c":[["11 M Long PCC Pole","No.",8301,2],["Polymeric Disc Insulator (T&C Type)-45KN 11 KV","No.",124,6],["Disc Fittings-45KN (T&C Type)","No.",125,6],["11 KV Polymeric Pin Insulator with Nut & Washer","No.",144,3],["M.S. Angle Iron 65x65x6mm, 2700 mm long 2 no Bracing with 4 clamp.","Set.",3052,1],["Top chanel 100X50mm, 2240 mm long (9.6 Kg./m) with clamp","No.",1103,1],["Earthing of pole by MS earthing rod 20x2500 mm and 6 SWG earthing/GI wire etc","No.",650,2],["Complete Stay (GI Stay rod 16x1800 mm, Stay 7/10 SWG 5 Kg. Stay clamp, bolts & washer with concrete Grouting","No.",2200,6]],"d":[["Stone Pad 300x300x75 mm","No.",165,2],["Earth wire clamp with Bolts & Nuts","No.",263,2],["P.G. Clamps","Set.",129,6],["Painting Number Mark with Paint","No.",36,1],["Danger Plate with clamp & Bolt for 11 KV","No.",289,1],["GI Barbed wire (1kg./pole)","Kg.",163,2],["Aluminium binding wire (6mm dia)","Kg.",460,0.2],["Bolts, Nut & Washer all sizes","Kg.",220,3],["Concreting & grouting of support (0.268 cu.mtr/pole)","No.",989,2],["E-bracket","No.",422,3]]},"TP":{"no":"SCHEDULE-25A","t":"11 KV TRI POLE SUPPORT ON PCC POLE 11 MTR LONG","c":[["11 M Long PCC Pole","No.",8301,3],["Polymeric Disc Insulator (T&C Type)-45KN 11 KV","No.",124,6],["Disc Fittings-45KN (T&C Type)","No.",125,6],["11 KV Polymeric Pin Insulator with Nut & Washer","No.",144,6],["M.S. Angle Iron 65x65x6mm, 2700 mm long 6 no. Bracing with 12 clamp.","Set.",3052,3],["Top chanel 100X50mm, 2240 mm long (9.6 Kg./m) with clamp","No.",1103,3],["Earthing of pole by MS earthing rod 20x2500 mm and 6 SWG earthing/GI wire etc","No.",650,3],["Complete Stay (GI Stay rod 16x1800 mm, Stay 7/10 SWG 5 Kg. Stay clamp, bolts & washer with concrete Grouting","No.",2200,6]],"d":[["Stone Pad 300x300x75 mm","No.",165,3],["Earth wire clamp with Bolts & Nuts","No.",263,3],["P.G. Clamps","Set.",129,6],["Painting Number Mark with Paint","No.",36,1],["Danger Plate with clamp & Bolt for 11 KV","No.",289,1],["GI Barbed wire (1kg./pole)","Kg.",163,3],["Aluminium binding wire (6mm dia)","Kg.",460,0.3],["Bolts, Nut & Washer all sizes","Kg.",220,4],["Concreting & grouting of support (0.268 cu.mtr/pole)","No.",989,3],["E-bracket","No.",422,6]]},"FP":{"no":"SCHEDULE-26A","t":"11 KV FOUR POLE SUPPORT ON PCC POLE 11 MTR LONG","c":[["11 M Long PCC Pole","No.",8301,4],["Polymeric Disc Insulator (T&C Type)-45KN 11 KV","No.",124,6],["Disc Fittings-45KN (T&C Type)","No.",125,6],["11 KV Polymeric Pin Insulator with Nut & Washer","No.",144,6],["M.S. Angle Iron 65x65x6mm, 2700 mm long 8 no. Bracing with 16 clamp.","Set.",3052,4],["Top chanel 100X50mm, 2240 mm long (9.6 Kg./m) with clamp","No.",1103,4],["Earthing of pole by MS earthing rod 20x2500 mm and 6 SWG earthing/GI wire etc","No.",650,4],["Complete Stay (GI Stay rod 16x1800 mm, Stay 7/10 SWG 5 Kg. Stay clamp, bolts & washer with concrete Grouting","No.",2200,8]],"d":[["Stone Pad 300x300x75 MM","No.",165,4],["Earth wire clamp with Bolts & Nuts","No.",263,4],["P.G. Clamps","Set.",129,6],["Painting Number Mark with Paint","No.",36,1],["Danger Plate with clamp & Bolt for 11 KV","No.",289,1],["GI Barbed wire (1kg./pole)","Kg.",163,4],["Aluminium binding wire (6mm dia)","Kg.",460,0.4],["Bolts, Nut & Washer all sizes","Kg.",220,5],["Concreting & grouting of support (0.268 cu.mtr/pole)","No.",989,4],["E-bracket","No.",422,6]]},"CE":{"no":"SCHEDULE-27A","t":"11 KV CABLE EXPOSER TYPE DOUBLE POLE SUPPORT ON PCC POLE 11 Mtr. LONG","c":[["11 M Long PCC Pole","No.",8301,2],["Polymeric Pin Insulator (T&C Type)-45KN 11 KV","No.",144,9],["M.S. Angle Iron 65x65x6, 2240 mm long 5.8 Kg/Mtr. for cable with clamp","No.",1268,2],["MS chanel 100X50mm, (2240 mm) long (9.6 Kg./m) for Cable Exposer DP with clamp","No.",1103,2],["Earthing of pole by MS earthing rod 20x2500 mm and 6 SWG earthing/GI wire etc","No.",650,2],["Single core PVC Cable 1x240","Mtr.",292,18]],"d":[["Stone Pad 300x300x75 mm","No.",165,2],["Earth wire clamp with Bolts & Nuts","No.",263,2],["Painting Number Mark with Paint","No.",36,1],["Danger Plate with clamp & Bolt for 11 KV","No.",289,1],["GI Barbed wire (1kg./pole)","Kg.",163,2],["Bolts, Nut & Washer all sizes","Kg.",220,3],["Concreting & grouting of support (0.268 cu.mtr/pole)","No.",989,2],["E-bracket","No.",422,9],["Aluminium Lug","No.",85,12]]},"END":{"no":"SCHEDULE-28A","t":"11 KV END TYPE DOUBLE POLE SUPPORT ON PCC POLE 11 Mtr. LONG","c":[["11 M Long PCC Pole","No.",8301,2],["Polymeric Disc Insulator (T&C Type)-45KN 11 KV","No.",124,3],["Disc Fittings-45KN (T&C Type)","No.",125,3],["M.S. Angle Iron 65x65x6, 2240 mm long 5.8 Kg/Mtr. for cable with clamp","No.",1268,2],["MS Angle Iron 65x65x6mm 2700 mm long 2 no bracing with 4 clamp","Set.",3052,1],["Top Channel 100x50mm, 2240mm long (9.6 Kg/m.) with clamp","No.",1103,1],["Earthing of pole by MS earthing rod 20x2500 mm and 6 SWG earthing/GI wire etc","No.",650,2],["Complete Stay (GI Stay rod 16x1800 mm, Stay 7/10 SWG 5 Kg. Stay clamp, bolts & washer with concrete Grouting","No.",2200,4]],"d":[["Stone Pad 300x300x75 mm","No.",165,2],["Earth wire clamp with Bolts & Nuts","No.",263,2],["P.G. Clamps","Set.",129,3],["Painting Number Mark with Paint","No.",36,1],["Danger Plate with clamp & Bolt for 11 KV","No.",289,1],["GI Barbed wire (1kg./pole)","Kg.",163,2],["Aluminium binding wire (6mm dia)","Kg.",460,0.2],["Bolts, Nut & Washer all sizes","Kg.",220,3],["Concreting & grouting of support (0.268 cu.mtr/pole)","No.",989,2]]}},"STP11":{"SP":{"no":"SCHEDULE-21","t":"11 KV SINGLE LINE SUPPORT ON ST POLE 11 MTR LONG","c":[["ST Pole 11 Mt Long-SP-55","No.",18529,1],["V-type cross arm 65x65x6 mm","No.",774,1],["11 KV Polymeric Pin Insulator with Nut & Washer","No.",144,3],["Earthing of pole by MS earthing rod 20x2500 mm and 6 SWG earthing/GI wire etc","No.",650,1]],"d":[["Holding clamp for ST Pole-Cross arm","No",351,1],["Stone Pad 300x300x75 MM","No.",165,1],["Armour rod with ferule","Set.",462,3],["Earth wire clamp with Bolts & Nuts","No.",263,1],["Number Plates with Clamp, nuts & bolts","No.",236,1],["Danger Plate with clamp & Bolt for 11 KV","No.",289,1],["GI Barbed wire (1kg./pole)","Kg.",163,1],["Aluminium binding wire (6mm dia)","Kg.",460,0.1],["Aluminium Paint","Ltr.",350,1],["Red Oxide Paint","Ltr.",285,1],["Bolts, Nut & Washer all sizes","Kg.",220,1],["Concreting & grouting of support (0.268 cu.mtr/pole)","No.",989,1],["F-bracket","No.",355,1]]},"DP":{"no":"SCHEDULE-24","t":"11 KV SECTION DOUBLE POLE SUPPORT ON ST POLE 11 MTR LONG","c":[["ST Pole 11 Mt Long-SP-55","No.",18529,2],["Polymeric Disc Insulator (T&C Type) 45KN 11 KV","No.",124,6],["Disc Fittings 45KN (T&C Type)","No.",125,6],["11 KV Polymeric Pin Insulator with Nut & Washer","No.",144,3],["M.S. Angle Iron 65x65x6mm, 2700 mm long 2 no Bracing with 4 clamp.","Set.",3052,1],["Top chanel 100X50mm, 2240 mm long (9.6 Kg./m) with clamp","No.",1103,1],["Earthing of pole by MS earthing rod 20x2500 mm and 6 SWG earthing/GI wire etc","No.",650,2],["Complete Stay (GI Stay rod 16x1800 mm, Stay 7/10 SWG 5 Kg. Stay clamp, bolts & washer with concrete Grouting","No.",2200,6]],"d":[["Stone Pad 300x300x75 MM","No.",165,2],["Earth wire clamp with Bolts & Nuts","No.",263,2],["P.G. Clamps","Set.",129,6],["Number Plates with Clamp, nuts & bolts","No.",236,1],["Danger Plate with clamp & Bolt for 11 KV","No.",289,1],["GI Barbed wire (1kg./pole)","Kg.",163,2],["Aluminium binding wire (6mm dia)","Kg.",460,0.2],["Aluminium Paint","Ltr.",350,2],["Red Oxide Paint","Ltr.",285,2],["Bolts, Nut & Washer all sizes","Kg.",220,3],["Concreting & grouting of support (0.268 cu.mtr/pole)","No.",989,2],["E-bracket","No.",422,3]]},"TP":{"no":"SCHEDULE-25","t":"11 KV TRI POLE SUPPORT ON ST POLE 11 MTR LONG","c":[["ST Pole 11 Mt Long-SP-55","No.",18529,3],["Polymeric Disc Insulator (T&C Type) 45KN 11 KV","No.",124,6],["Disc Fittings 45KN (T&C Type)","No.",125,6],["11 KV Polymeric Pin Insulator with Nut & Washer","No.",144,6],["M.S. Angle Iron 65x65x6mm, 2700 mm long 6 no. Bracing with 12 clamp.","Set.",3052,3],["Top chanel 100X50mm, 2240 mm long (9.6 Kg./m) with clamp","No.",1103,3],["Earthing of pole by MS earthing rod 20x2500 mm and 6 SWG earthing/GI wire etc","No.",650,3],["Complete Stay (GI Stay rod 16x1800 mm, Stay 7/10 SWG 5 Kg. Stay clamp, bolts & washer with concrete Grouting","No.",2200,6]],"d":[["Stone Pad 300x300x75 MM","No.",165,3],["Earth wire clamp with Bolts & Nuts","No.",263,3],["P.G. Clamps","Set.",129,6],["Number Plates with Clamp, nuts & bolts","No.",236,1],["Danger Plate with clamp & Bolt for 11 KV","No.",289,1],["GI Barbed wire (1kg./pole)","Kg.",163,3],["Aluminium binding wire (6mm dia)","Kg.",460,0.3],["Aluminium Paint","Ltr.",350,3],["Red Oxide Paint","Ltr.",285,3],["Bolts, Nut & Washer all sizes","Kg.",220,4],["Concreting & grouting of support (0.268 cu.mtr/pole)","No.",989,3],["E-bracket","No.",422,6]]},"FP":{"no":"SCHEDULE-26","t":"11 KV FOUR POLE SUPPORT ON ST POLE 11 MTR LONG","c":[["ST Pole 11 Mt Long-SP-55","No.",18529,4],["Polymeric Disc Insulator (T&C Type) 45KN 11 KV","No.",124,6],["Disc Fittings 45KN (T&C Type)","No.",125,6],["11 KV Polymeric Pin Insulator with Nut & Washer","No.",144,6],["M.S. Angle Iron 65x65x6mm, 2700 mm long 8 no. Bracing with 16 clamp.","Set.",3052,4],["Top chanel 100X50mm, 2240 mm long (9.6 Kg./m) with clamp","No.",1103,4],["Earthing of pole by MS earthing rod 20x2500 mm and 6 SWG earthing/GI wire etc","No.",650,4],["Complete Stay (GI Stay rod 16x1800 mm, Stay 7/10 SWG 5 Kg. Stay clamp, bolts & washer with concrete Grouting","No.",2200,8]],"d":[["Stone Pad 300x300x75 MM","No.",165,4],["Earth wire clamp with Bolts & Nuts","No.",263,4],["P.G. Clamps","Set.",129,6],["Number Plates with Clamp, nuts & bolts","No.",236,1],["Danger Plate with clamp & Bolt for 11 KV","No.",289,1],["GI Barbed wire (1kg./pole)","Kg.",163,4],["Aluminium binding wire (6mm dia)","Kg.",460,0.4],["Aluminium Paint","Ltr.",350,4],["Red Oxide Paint","Ltr.",285,4],["Bolts, Nut & Washer all sizes","Kg.",220,5],["Concreting & grouting of support (0.268 cu.mtr/pole)","No.",989,4],["E-bracket","No.",422,6]]},"CE":{"no":"SCHEDULE-27","t":"11 KV CABLE EXPOSER TYPE DOUBLE POLE SUPPORT ON ST POEL 11 Mtr. LONG","c":[["ST Pole 11 Mt Long-SP-55","No.",18529,2],["11 KV Polymeric Pin Insulator with Nut & Washer","No.",144,9],["M.S. Angle Iron 65x65x6, 2240mm long 5.8 Kg/Mtr. for cable with clamp","No.",1268,2],["MS chanel 100X50mm, (2240mm) long (9.6 Kg./m) for Cable Exposer DP with clamp","No.",1103,2],["Earthing of pole by MS earthing rod 20x2500 mm and 6 SWG earthing/GI wire etc","No.",650,2],["Single core PVC Cable 1x240","Mtr.",292,18]],"d":[["Stone Pad 300x300x75 mm","No.",165,2],["Earth wire clamp with Bolts & Nuts","No.",263,2],["Number Plates with Clamp, nuts & bolts","No.",236,1],["Danger Plate with clamp & Bolt for 11 KV","No.",289,1],["GI Barbed wire (1kg./pole)","Kg.",163,2],["Aluminium Paint","Ltr.",350,2],["Red Oxide Paint","Ltr.",285,2],["Bolts, Nut & Washer all sizes","Kg.",220,3],["Concreting & grouting of support (0.268 cu.mtr/pole)","No.",989,2],["E-bracket","No.",422,9],["Aluminium Lug","No.",85,12]]},"END":{"no":"SCHEDULE-28","t":"11 KV END TYPE DOUBLE POLE SUPPORT ON ST POLE 11 Mtr. LONG","c":[["ST Pole 11 Mt Long-SP-55","No.",18529,2],["Polymeric Disc Insulator (T&C Type) 45KN 11 KV","No.",124,3],["Disc Fittings 45KN (T&C Type)","No.",125,3],["M.S. Angle Iron 65x65x6, 2240mm long 5.8 Kg/Mtr. for cable with clamp","No.",1268,2],["M.S. Angle Iron 65x65x6mm, 2700 mm long 2 no. Bracing with 4 clamp.","Set.",3052,1],["Top chanel 100X50mm, 2240 mm long (9.6 Kg./m) with clamp","No.",1103,1],["Earthing of pole by MS earthing rod 20x2500 mm and 6 SWG earthing/GI wire etc","No.",650,2],["Complete Stay (GI Stay rod 16x1800 mm, Stay 7/10 SWG 5 Kg. Stay clamp, bolts & washer with concrete Grouting","No.",2200,4]],"d":[["Stone Pad 300x300x75 mm","No.",165,2],["Earth wire clamp with Bolts & Nuts","No.",263,2],["P.G. Clamps","Set.",129,3],["Number Plates with Clamp, nuts & bolts","No.",236,1],["Danger Plate with clamp & Bolt for 11 KV","No.",289,1],["GI Barbed wire (1kg./pole)","Kg.",163,2],["Aluminium binding wire (6mm dia)","Kg.",460,0.2],["Aluminium Paint","Ltr.",350,2],["Red Oxide Paint","Ltr.",285,2],["Bolts, Nut & Washer all sizes","Kg.",220,3],["Concreting & grouting of support (0.268 cu.mtr/pole)","No.",989,2]]}},"STP13":{"SP":{"no":"SCHEDULE-21 (B)","t":"11 KV SINGLE LINE SUPPORT ON ST POLE 13 MTR LONG","c":[["ST Pole 13 Mt Long-SP-70","No.",26259,1],["V-type cross arm 65x65x6 mm","No.",774,1],["11 KV Polymeric Pin Insulator with Nut & Washer","No.",144,3],["Earthing of pole by MS earthing rod 20x2500 mm and 6 SWG earthing/GI wire etc","No.",650,1]],"d":[["Packing piece for Cross arm","No",538,1],["Holding clamp for ST Pole-Cross arm","No",351,1],["Stone Pad 300x300x75 MM","No.",165,1],["Armour rod with ferule","Set.",462,3],["Earth wire clamp with Bolts & Nuts","No.",263,1],["Number Plates with Clamp, nuts & bolts","No.",236,1],["Danger Board with clamp for 11 KV","No.",289,1],["GI Barbed wire (2kg./pole)","Kg.",163,2],["Aluminium binding wire- 6 swg","Kg.",471,0.5],["Aluminium Paint","Ltr.",350,0.75],["Post Office Paint","Ltr.",220,0.25],["Red Oxide Paint","Ltr.",285,1],["Bolts, Nut & Washer all sizes","Kg.",220,1],["Concreting & grouting of support (0.268 cu.mtr/pole)","No.",989,1],["F-bracket","No.",355,1]]},"DP":{"no":"SCHEDULE-24 (B)","t":"11 KV SECTION DOUBLE POLE SUPPORT ON ST POLE 13 MTR LONG","c":[["ST Pole 13 Mt Long-SP-70","No.",26259,2],["Polymeric Disc Insulator (T&C Type) 45KN 11 KV","No.",124,6],["Disc Fittings-45KN (T&C Type)","No.",125,6],["11 KV Polymeric Pin Insulator with Nut & Washer","No.",144,3],["M.S. Angle Iron 65x65x6mm, 2700 mm long 2 no Bracing with 4 clamp.","Set.",3052,1],["Top chanel 100X50mm, 2240 mm long (9.6 Kg./m) with clamp","No.",1103,1],["Earthing of pole by MS earthing rod 20x2500 mm and 6 SWG earthing/GI wire etc","No.",650,2],["Complete Stay (GI Stay rod 16x1800 mm, Stay 7/10 SWG 5 Kg. Stay clamp, bolts & washer with concrete Grouting","No.",2200,6]],"d":[["Stone Pad 300x300x75 MM","No.",165,2],["Earth wire clamp with Bolts & Nuts","No.",263,2],["P.G. Clamps","Set.",129,6],["Number Plates with Clamp, nuts & bolts","No.",236,1],["Danger Board with clamp for 11 KV","No.",289,1],["GI Barbed wire (2kg./pole)","Kg.",163,4],["Aluminium binding wire- 6 swg","Kg.",471,1],["Aluminium Paint","Ltr.",350,1.5],["Post Office Paint","Ltr.",220,0.5],["Red Oxide Paint","Ltr.",285,2],["Bolts, Nut & Washer all sizes","Kg.",220,3],["Concreting & grouting of support (0.268 cu.mtr/pole)","No.",989,2],["E-bracket","No.",422,3]]},"TP":{"no":"SCHEDULE-25 (B)","t":"11 KV TRI POLE SUPPORT ON ST POLE 13 MTR LONG","c":[["ST Pole 13 Mt Long-SP-70","No.",26259,3],["Polymeric Disc Insulator (T&C Type) 45KN 11 KV","No.",124,6],["Disc Fittings-45KN (T&C Type)","No.",125,6],["11 KV Polymeric Pin Insulator with Nut & Washer","No.",144,6],["M.S. Angle Iron 65x65x6mm, 2700 mm long 6 no. Bracing with 12 clamp.","Set.",3052,3],["Top chanel 100X50mm, 2240 mm long (9.6 Kg./m) with clamp","No.",1103,3],["Earthing of pole by MS earthing rod 20x2500 mm and 6 SWG earthing/GI wire etc","No.",650,3],["Complete Stay (GI Stay rod 16x1800 mm, Stay 7/10 SWG 5 Kg. Stay clamp, bolts & washer with concrete Grouting","No.",2200,6]],"d":[["Stone Pad 300x300x75 MM","No.",165,3],["Earth wire clamp with Bolts & Nuts","No.",263,3],["P.G. Clamps","Set.",129,6],["Number Plates with Clamp, nuts & bolts","No.",236,1],["Danger Board with clamp for 11 KV","No.",289,1],["GI Barbed wire (2kg./pole)","Kg.",163,6],["Aluminium binding wire- 6 swg","Kg.",471,1.5],["Aluminium Paint","Ltr.",350,2.25],["Post Office Paint","Ltr.",220,0.75],["Red Oxide Paint","Ltr.",285,3],["Bolts, Nut & Washer all sizes","Kg.",220,4],["Concreting & grouting of support (0.268 cu.mtr/pole)","No.",989,3],["E-bracket","No.",422,6]]},"FP":{"no":"SCHEDULE-26 (B)","t":"11 KV FOUR POLE SUPPORT ON ST POLE 13 MTR LONG","c":[["ST Pole 13 Mt Long-SP-70","No.",26259,4],["Polymeric Disc Insulator (T&C Type) 45KN 11 KV","No.",124,6],["Disc Fittings-45KN (T&C Type)","No.",125,6],["11 KV Polymeric Pin Insulator with Nut & Washer","No.",144,6],["M.S. Angle Iron 65x65x6mm, 2700 mm long 8 no. Bracing with 16 clamp.","Set.",3052,4],["Top chanel 100X50mm, 2240 mm long (9.6 Kg./m) with clamp","No.",1103,4],["Earthing of pole by MS earthing rod 20x2500 mm and 6 SWG earthing/GI wire etc","No.",650,4],["Complete Stay (GI Stay rod 16x1800 mm, Stay 7/10 SWG 5 Kg. Stay clamp, bolts & washer with concrete Grouting","No.",2200,8]],"d":[["Stone Pad 300x300x75 MM","No.",165,4],["Earth wire clamp with Bolts & Nuts","No.",263,4],["P.G. Clamps","Set.",129,6],["Number Plates with Clamp, nuts & bolts","No.",236,1],["Danger Board with clamp for 11 KV","No.",289,1],["GI Barbed wire (2kg./pole)","Kg.",163,8],["Aluminium binding wire- 6 swg","Kg.",471,2],["Aluminium Paint","Ltr.",350,3],["Post Office Paint","Ltr.",220,1],["Red Oxide Paint","Ltr.",285,4],["Bolts, Nut & Washer all sizes","Kg.",220,5],["Concreting & grouting of support (0.268 cu.mtr/pole)","No.",989,4],["E-bracket","No.",422,6]]},"CE":{"no":"SCHEDULE-27 (B)","t":"11 KV CABLE EXPOSER TYPE DOUBLE POLE SUPPORT ON ST POLE 13 Mtr. LONG","c":[["ST Pole 13 Mt Long-SP-70","No.",26259,2],["11 KV Polymeric Pin Insulator with Nut & Washer","No.",144,9],["11 KV Pin with Nut","No.",63,9],["M.S. Angle Iron 65x65x6, 2240mm long 5.8 Kg/Mtr. for cable with clamp","No.",1268,2],["MS chanel 100X50mm, (2240 mm) long (9.6 Kg./m) for Cable Exposer DP with clamp","No.",1103,2],["Earthing of pole by MS earthing rod 20x2500 mm and 6 SWG earthing/GI wire etc","No.",650,2],["Single core PVC Cable 1x240","Mtr.",292,18]],"d":[["Stone Pad 300x300x75 mm","No.",165,2],["Earth wire clamp with Bolts & Nuts","No.",263,2],["Number Plates with Clamp, nuts & bolts","No.",236,1],["Danger Board with clamp for 11 KV","No.",289,1],["GI Barbed wire (2kg./pole)","Kg.",163,4],["Aluminium Paint","Ltr.",350,1.5],["Post Office Paint","Ltr.",220,0.5],["Red Oxide Paint","Ltr.",285,2],["Bolts, Nut & Washer all sizes","Kg.",220,3],["Concreting & grouting of support (0.268 cu.mtr/pole)","No.",989,2],["E-bracket","No.",422,9],["Aluminium Lug","No.",85,12]]},"END":{"no":"SCHEDULE-28 (B)","t":"11 KV END TYPE DOUBLE POLE SUPPORT ON ST POLE 13 Mtr. LONG","c":[["ST Pole 13 Mt Long-SP-70","No.",26259,2],["Polymeric Disc Insulator (T&C Type) 45KN 11 KV","No.",124,3],["Disc Fittings-45KN (T&C Type)","No.",125,3],["M.S. Angle Iron 65x65x6, 2240mm long 5.8 Kg/Mtr. for cable with clamp","No.",1268,2],["M.S. Angle Iron 65x65x6mm, 2700 mm long 2 no. Bracing with 4 clamp.","Set.",3052,1],["Top chanel 100X50mm, 2240 mm long (9.6 Kg./m) with clamp","No.",1103,1],["Earthing of pole by MS earthing rod 20x2500 mm and 6 SWG earthing/GI wire etc","No.",650,2],["Complete Stay (GI Stay rod 16x1800 mm, Stay 7/10 SWG 5 Kg. Stay clamp, bolts & washer with concrete Grouting","No.",2200,4]],"d":[["Stone Pad 300x300x75 mm","No.",165,2],["Earth wire clamp with Bolts & Nuts","No.",263,2],["P.G. Clamps","Set.",129,3],["Number Plates with Clamp, nuts & bolts","No.",236,1],["Danger Board with clamp for 11 KV","No.",289,1],["GI Barbed wire (2kg./pole)","Kg.",163,4],["Aluminium binding wire- 6 swg","Kg.",471,2],["Aluminium Paint","Ltr.",350,1.5],["Post Office Paint","Ltr.",220,0.5],["Red Oxide Paint","Ltr.",285,2],["Bolts, Nut & Washer all sizes","Kg.",220,3],["Concreting & grouting of support (0.268 cu.mtr/pole)","No.",989,2]]}}}},
+"MISC":{"33":{"HOIST":{"no":"SCHEDULE-9","t":"THE COST OF ONE NO. 33 KV CABLE HOISTING","c":[],"d":[["G.I. Pipe 6\" dia","Mtr.",1809,3],["Bolts, Nut & Washer all sizes","Kg.",220,1],["G.I. Pipe Holding Clamp","No.",107,2],["Cable Holding Clamp","No.",107,1]]},"GUARD":{"no":"SCHEDULE-10","t":"COST OF GUARDING FOR 33 KV H.T. OVERHEAD LINE FOR 1 SPAN OF 40 MTR.","c":[["Guarding Angle 75x75x6 mm, 2200 mm long.(6.8 Kg/mtr.)","Kg.",60,30],["G.I. Wire 6 SWG for guarding along the line. (120 mtr.)","Kg.",73,19],["G.I. Wire 8 SWG for guarding across the line. (25 mtr.)","Kg.",73,2.6]],"d":[["Holding clamp for ST Pole - guarding angle.","No",351,2],["Bolts, Nut & Washer all sizes","Kg.",220,2],["Eye Bolt","No.",200,4]]}},"11":{"HOIST":{"no":"SCHEDULE-31A","t":"THE COST OF ONE NO. 11 KV CABLE HOISTING","c":[],"d":[["G.I. Pipe 6\" dia","Mtr.",1809,3],["Bolts, Nut & Washer all sizes","Kg",220,1],["GI. Pipe Holding Clamp","No.",107,2],["Cable Holding Clamp","No.",107,1]]},"GUARD":{"no":"SCHEDULE-32","t":"COST OF GUARDING FOR 11 KV H.T. OVERHEAD LINE FOR 1 SPAN OF 40 MTR.","c":[["Guarding Angle 65x65x6 mm, 1600 mm long. (5.8 Kg/mtr.)","Kg.",60,19],["G.I. Wire 8 SWG for guarding along the line. (120 mtr.)","Kg.",73,12.5],["G.I. Wire 8 SWG for guarding across the line. (18 mtr.)","Kg.",73,1.9]],"d":[["Holding clamp for ST Pole - guarding angle.","No",351,2],["Bolts, Nut & Washer all sizes","Kg.",220,1.5],["Eye Bolt","No.",200,4]]}}}};</script>
+<script>// ===== core: survey geometry, pole engine, estimate, sheets, DXF (no DOM) =====
+/* Estimate logic = PRATIK ka Estimate Builder (EWD Gonda, 2026-27 rates). Comments "PRATIK d.m.y" unke rules hain. */
+const r2 = x => Math.round((+x || 0) * 100) / 100;
+const nk = s => String(s).replace(/\s+/g, " ").trim();
+let OV = {};                                   // rate overrides by item name
+const R = (name, base) => { const k = nk(name); return OV[k] != null && OV[k] !== "" ? +OV[k] : base; };
+const compSum = a => a.reduce((s, c) => s + R(c[0], c[2]) * c[3], 0);
+
+/* PRATIK 6-Dec-2026: 75x75 angle store me nahi hai, har jagah 65x65x6 (5.8 kg/m) lo */
+const A65 = 5.8;
+function to65(c) {
+  const m = c[0].match(/(75\s*[xX]\s*75|40\s*[xX]\s*40)\s*[xX]\s*(\d+)/); if (!m) return c;
+  const key = m[1].replace(/\s/g, "").toLowerCase() + "x" + m[2], W = {"75x75x6": 6.8, "75x75x8": 8.9, "40x40x5": 3.0}, w = W[key]; if (!w) return c;
+  const f = A65 / w;
+  const n = c[0].replace(/(75\s*[xX]\s*75|40\s*[xX]\s*40)\s*[xX]\s*\d+\s*(mm)?/, "65x65x6 mm").replace(/\(?\s*(8\.9|6\.8|3\.0)\s*Kg\.?\/\s*m(tr)?\.?\s*\)?\.?/i, "(5.8 Kg/Mtr.)").replace(/Angles/, "Angle").replace(/\s+/g, " ").trim();
+  return /kg/i.test(c[1]) ? [n, c[1], c[2], Math.round(c[3] * f * 100) / 100] : [n, c[1], Math.round(c[2] * f), c[3]];
+}
+/* PRATIK 6-Dec-2026: centralised me sirf 125x65, 100x50, 65x65 channel; baaki channel decentralised */
+const okCh = n => !/channel/i.test(n) || /125\s*x\s*65|100\s*x\s*50|65\s*x\s*65/i.test(n);
+function prepData(D) {
+  const fix = l => { if (Array.isArray(l)) for (let i = 0; i < l.length; i++) l[i] = to65(l[i]); };
+  const mv = o => { if (!o || !o.c) return; const bad = o.c.filter(c => !okCh(c[0])); if (bad.length) { o.c = o.c.filter(c => okCh(c[0])); o.d = (o.d || []).concat(bad); } };
+  for (const v in D.LS) for (const p in D.LS[v]) for (const t in D.LS[v][p]) { fix(D.LS[v][p][t].c); fix(D.LS[v][p][t].d); mv(D.LS[v][p][t]); }
+  for (const v in D.MISC) for (const t in D.MISC[v]) { fix(D.MISC[v][t].c); fix(D.MISC[v][t].d); mv(D.MISC[v][t]); }
+  return D;
+}
+const D = prepData(DATA);
+
+/* SIR 1370 dt 12.05.2026 (centralised) aur decentralised rates, Estimate Builder se */
+const SIR = {
+  dog: ["ACSR Dog Conductor", "Km.", 146435], panther: ["ACSR Panther Conductor", "Km.", 226638], raccoon: ["ACSR Raccoon Conductor", "Km.", 108179],
+  rabbit: ["ACSR Rabbit Conductor", "Km.", 73587], weasel: ["ACSR Weasel Conductor", "Km.", 44184],
+  c11_120: ["11 KV 3 Core cable 3x120 sq.mm XLPE", "Mtr.", 1002.93], c11_185: ["11 KV 3 Core cable 3x185 sq.mm XLPE", "Mtr.", 1403.808], c11_300: ["11 KV 3 Core cable 3x300 sq.mm XLPE", "Mtr.", 2037.482],
+  c33_120: ["33 KV 3 Core cable 3x120 sq.mm XLPE", "Mtr.", 1624.833], c33_300: ["33 KV 3 Core cable 3x300 sq.mm XLPE", "Mtr.", 2696.949],
+  k11_120o: ["11 KV cable jointing kit outdoor 3x120 sq.mm XLPE", "No.", 4726], k11_120s: ["11 KV cable jointing kit straight through 3x120 sq.mm XLPE", "No.", 8787],
+  k11_185o: ["11 KV cable jointing kit outdoor 3x185 sq.mm XLPE", "No.", 5103], k11_185s: ["11 KV cable jointing kit straight through 3x185 sq.mm XLPE", "No.", 9298],
+  k11_300o: ["11 KV cable jointing kit outdoor 3x300 sq.mm XLPE", "No.", 5635], k11_300s: ["11 KV cable jointing kit straight through 3x300 sq.mm XLPE", "No.", 9987],
+  k33_120o: ["33 KV cable jointing kit outdoor 3x120 sq.mm XLPE", "No.", 18488], k33_120s: ["33 KV cable jointing kit straight through 3x120 sq.mm XLPE", "No.", 39286],
+  k33_300o: ["33 KV cable jointing kit outdoor (O/D) 3x300 sq.mm XLPE", "No.", 19569], k33_300s: ["33 KV cable jointing kit straight through 3x300 sq.mm XLPE", "No.", 40720]
+};
+const DEC = {
+  cablesw: ["Laying of 33 KV cable by digging (normal soil) incl. sand & bricks", "Mtr.", 550], cablehdd: ["Laying of cable by H.D.D. / drilling method", "Mtr.", 700],
+  hdpe: ["HDPE pipe 140 mm", "Mtr.", 684], tape: ["Danger tape for UG cable laying", "Mtr.", 10], marker: ["Cable route marker", "No.", 200],
+  hvt: ["High pressure (HV) testing of UG cable", "No.", 15000], tree: ["Cutting of tree branches", "Km.", 1200],
+  slvdog: ["Aluminium jointing sleeves (ACSR Dog)", "No.", 272], slvweasel: ["Aluminium jointing sleeves (ACSR Weasel)", "No.", 375], slvrabbit: ["Aluminium jointing sleeves (ACSR Rabbit)", "No.", 398]
+};
+const LSN = {"33": {PCC9: "P.C.C. 9.0 Mtr.", PCC11: "P.C.C. 11.0 Mtr.", STP11: "S.T.P. 11.0 Mtr. (SP-55)", STP13: "S.T.P. 13.0 Mtr. (SP-70)"},
+             "11": {"PCC8.5": "P.C.C. 8.5 Mtr.", PCC11: "P.C.C. 11.0 Mtr.", STP11: "S.T.P. 11.0 Mtr. (SP-55)", STP13: "S.T.P. 13.0 Mtr. (SP-70)"}};
+const TN = {SP: "single pole support", DP: "section Double Pole support", TP: "Tri pole support", FP: "four pole support", CE: "cable exposure type Double Pole support", END: "end type Double Pole support"};
+const TS = {SP: "SP", DP: "DP", TP: "TP", FP: "4P", CE: "CE-DP", END: "END-DP", EX: "EXIST"};
+const CONDS = {"33": ["dog", "raccoon", "panther"], "11": ["weasel", "rabbit", "raccoon"]};
+/* sirf wahi cable size jinka rate hai (purane app me 185 chunne par estimate 300 ka banta tha) */
+const CABLES = {"33": ["c33_300", "c33_120"], "11": ["c11_120", "c11_185", "c11_300"]};
+const cabSize = k => k.replace(/^c\d+_/, "");   // "300"
+const cabTxt = k => "3C x " + cabSize(k) + " SQ.MM XLPE";
+
+/* survey point types */
+const PTS = {
+  start: {n: "Start (S/S / tapping point)", tag: "", turn: 1},
+  pt: {n: "Mod / seedha point", tag: "", turn: 1},
+  tap: {n: "Tapping / branch (4-pole)", tag: "TAP", turn: 1},
+  xr: {n: "Road crossing", tag: "XR", x: 1}, xnh: {n: "NH / SH crossing", tag: "XNH", x: 1}, xrl: {n: "Railway crossing", tag: "XRL", x: 1},
+  xc: {n: "Nahar / canal crossing", tag: "XC", x: 1}, xht: {n: "HT line crossing", tag: "XHT", x: 1}, xlt: {n: "LT / telephone crossing", tag: "XLT", x: 1},
+  ugs: {n: "UG cable shuru (trench)", tag: "UGS", turn: 1}, ugh: {n: "UG cable shuru (HDD)", tag: "UGH", turn: 1}, uge: {n: "UG cable khatam", tag: "UGE", turn: 1},
+  lm: {n: "Landmark", tag: "LM", m: 1}, end: {n: "Line khatam", tag: ""}
+};
+const TAGN = {TAP: "Tapping / branch", XR: "Road crossing", XNH: "NH / SH crossing", XRL: "Railway crossing", XC: "Nahar / canal crossing", XHT: "HT line crossing", XLT: "LT / telephone crossing", UGS: "UG start (trench)", UGH: "UG start (HDD)", UGE: "UG end", LM: "Landmark"};
+const isX = t => /^X/.test(t || "");
+const noPole = t => isX(t) || t === "LM";
+const DIRS = {E: 0, N: 90, W: 180, S: 270, NE: 45, NW: 135, SW: 225, SE: 315};
+
+const LDEF = {
+  "33": {span: 50, secEvery: 12, a1: 30, a3: 60, spPole: "PCC9", stPole: "PCC11", dpPole: "PCC11", tpPole: "PCC11", fpPole: "PCC11", endPole: "PCC11", cePole: "PCC11", cond: "dog", wast: 3, crossPole: "STP13", ugCable: "c33_300", ugCkt: 1, ugJoint: "st", riserEvery: 450, xRlLen: 100, xNhMode: "UG", xNhLen: 60, xCMode: "OH", xCLen: 50, slack: 10, riser: 15, drum: 500, tree: 0, sleeves: "", extraGuard: 0, mkEvery: 200, dpStay: 4, gMode: "bike", gTurn: 60, gTol: 12},
+  "11": {span: 45, secEvery: 12, a1: 30, a3: 60, spPole: "PCC8.5", stPole: "PCC8.5", dpPole: "PCC8.5", tpPole: "PCC8.5", fpPole: "PCC8.5", endPole: "PCC8.5", cePole: "PCC8.5", cond: "weasel", wast: 3, crossPole: "STP13", ugCable: "c11_120", ugCkt: 1, ugJoint: "st", riserEvery: 450, xRlLen: 100, xNhMode: "UG", xNhLen: 60, xCMode: "OH", xCLen: 50, slack: 10, riser: 15, drum: 500, tree: 0, sleeves: "", extraGuard: 0, mkEvery: 200, dpStay: 4, gMode: "bike", gTurn: 60, gTol: 12}
+};
+const META0 = {name: "", from: "", to: "", village: "", dist: "", feeder: "", date: "", work: "",
+  div: "ELECTRICITY WORK'S DIVISION, (GONDA) MADHYANCHAL VIDYUT VITRAN NIGAM LIMITED", sdiv: "", head: "ADD. B. PLAN / 2026-27", sign: "Ex. ENGR. E.W.D. Gonda | A.E. | J.E.", dir: "E", mode: "dist"};
+function freshState(v = "33") { return {v, meta: {...META0}, cfg: {...LDEF[v]}, pts: [], ovr: {}, row: 200000, extra: [], ov: {}}; }
+
+function parseLL(t) {
+  const m = String(t || "").match(/(-?\d{1,2}\.\d+)\s*[, ]\s*(-?\d{1,3}\.\d+)/);
+  return m ? {lat: +m[1], lon: +m[2]} : null;
+}
+const KY = 110574, KX = 111320;
+
+/* geometry: har point ka x,y (metre) */
+function geometry(S) {
+  const out = [], warn = []; let x = 0, y = 0, h = DIRS[S.meta.dir] ?? 0, o = null;
+  S.pts.forEach((p, i) => {
+    const T = PTS[p.k] || PTS.pt;
+    if (S.meta.mode === "gps") {
+      const ll = parseLL(p.ll); if (!ll) { warn.push(`Point ${i + 1}: location sahi nahi, chhoda.`); return; }
+      if (!o) o = ll;
+      x = (ll.lon - o.lon) * Math.cos(o.lat * Math.PI / 180) * KX; y = (ll.lat - o.lat) * KY;
+    } else if (out.length) {
+      const d = +p.d || 0; x += d * Math.cos(h * Math.PI / 180); y += d * Math.sin(h * Math.PI / 180);
+    }
+    if (S.meta.mode !== "gps" && T.turn && p.turn) h += (p.turn === "L" ? 1 : -1) * (+p.ang || 0);
+    out.push({x, y, tag: T.tag, k: p.k, nm: p.nm || "", i, ug: p.ug});
+  });
+  const inv = o ? (X, Y) => ({lat: o.lat + Y / KY, lon: o.lon + X / (Math.cos(o.lat * Math.PI / 180) * KX)}) : null;
+  return {P: out, warn, o, inv};
+}
+
+/* PRATIK 8-Dec-2026: GPS route recording (gaadi / bike / paidal).
+   Overtake, saamne se gaadi aane par mudna, GPS ka jhatka: ye TURN nahi maana jayega.
+   Point (pole) sirf wahan jahan line sach me mudti hai; seedhe raste par poles span ke hisaab se barabar.
+   1) kharab accuracy aur jhatke wale fix hatao  2) smoothing  3) Douglas-Peucker (chhoot = gTol m)
+   4) chhota mod (gTurn se kam) tabhi rakho jab use hatane par line raste se 2 x chhoot se zyada hat jaye
+   5) paas-paas ke do mod (gol corner) ko ek corner bana do. */
+const GMODE = {car: {tol: 15, acc: 30, step: 5}, bike: {tol: 12, acc: 25, step: 4}, walk: {tol: 8, acc: 20, step: 3}};
+function trackRoute(T, c) {
+  const raw = (T && T.p) || [], marks = (T && T.m) || [], gm = GMODE[c.gMode] || GMODE.bike;
+  const tol = Math.max(3, +c.gTol || gm.tol), maxAcc = Math.max(gm.acc, +c.gAcc || 0), turnA = Math.min(170, Math.max(10, +c.gTurn || 60));
+  const minLeg = Math.max(20, 0.6 * (+c.span || 50)), info = {raw: raw.length, used: 0, verts: 0, sharp: 0, bend: 0, len: 0};
+  if (raw.length < 2) return {pts: [], info};
+  const mk = {}, side = []; marks.forEach(m => { if (noPole((PTS[m.k] || {}).tag)) side.push(m); else (mk[m.i] = mk[m.i] || []).push(m); });
+  const good = raw.findIndex((q, i) => mk[i] || !(q[2] > maxAcc)); if (good < 0) return {pts: [], info};
+  const o = {lat: raw[good][0], lon: raw[good][1]}, cx = Math.cos(o.lat * Math.PI / 180) * KX;
+  const F = []; let last = null;
+  raw.forEach((q, i) => { const p = {x: (q[1] - o.lon) * cx, y: (q[0] - o.lat) * KY, m: mk[i], t: q[3] || 0, ri: i};
+    if (!p.m && q[2] > maxAcc) return;
+    if (last) { const d = Math.hypot(p.x - last.x, p.y - last.y), dt = (p.t - last.t) / 1000;
+      if (!p.m && d < Math.max(gm.step, (q[2] || 0) / 3)) return;
+      if (!p.m && dt > 0 && d / dt > 60) return;
+      if (p.m && d < 1 && !last.fx) { last.m = p.m; last.fx = 1; return; } }
+    if (p.m) p.fx = 1; F.push(p); last = p; });
+  const n = F.length; info.used = n; if (n < 2) return {pts: [], info};
+  const Q = F.map((p, i) => { if (p.fx || i < 1 || i > n - 2) return {x: p.x, y: p.y};
+    let sx = 0, sy = 0, sw = 0; for (let j = -2; j <= 2; j++) { const q = F[i + j]; if (!q) continue; const w = 3 - Math.abs(j); sx += q.x * w; sy += q.y * w; sw += w; } return {x: sx / sw, y: sy / sw}; });
+  const off = (a, b, k) => { const A = Q[a], B = Q[b], P = Q[k], dx = B.x - A.x, dy = B.y - A.y, L = Math.hypot(dx, dy); if (L < 1e-6) return Math.hypot(P.x - A.x, P.y - A.y);
+    const t = Math.max(0, Math.min(1, ((P.x - A.x) * dx + (P.y - A.y) * dy) / (L * L))); return Math.hypot(P.x - A.x - t * dx, P.y - A.y - t * dy); };
+  const maxOff = (a, b) => { let m = 0; for (let k = a + 1; k < b; k++) m = Math.max(m, off(a, b, k)); return m; };
+  const keep = new Set([0, n - 1]); F.forEach((p, i) => p.fx && keep.add(i));
+  const dp = (a, b) => { let m = 0, mi = -1; for (let k = a + 1; k < b; k++) { const d = off(a, b, k); if (d > m) { m = d; mi = k; } } if (m > tol) { keep.add(mi); dp(a, mi); dp(mi, b); } };
+  const anc = [...keep].sort((a, b) => a - b); for (let j = 0; j < anc.length - 1; j++) dp(anc[j], anc[j + 1]);
+  let V = [...keep].sort((a, b) => a - b).map(i => ({i, x: Q[i].x, y: Q[i].y, fx: i === 0 || i === n - 1 || !!F[i].fx}));
+  const dev = (a, p, b) => { let d = Math.abs(Math.atan2(b.y - p.y, b.x - p.x) - Math.atan2(p.y - a.y, p.x - a.x)) * 180 / Math.PI; return d > 180 ? 360 - d : d; };
+  const removable = j => { const v = V[j]; if (v.fx) return null; const o2 = maxOff(V[j - 1].i, V[j + 1].i), d = dev(V[j - 1], v, V[j + 1]);
+    return o2 <= tol || (d < turnA && o2 <= 2 * tol) ? o2 : null; };
+  for (;;) { let best = -1, bo = Infinity; for (let j = 1; j < V.length - 1; j++) { const r = removable(j); if (r != null && r < bo) { bo = r; best = j; } } if (best < 0) break; V.splice(best, 1); }
+  // gol corner: paas-paas ke do mod ko ek kar do (bahari legs ka milan bindu)
+  for (let guard = 0; guard < 500; guard++) { let hit = -1;
+    for (let j = 1; j < V.length - 2; j++) if (!V[j].fx && !V[j + 1].fx && Math.hypot(V[j + 1].x - V[j].x, V[j + 1].y - V[j].y) < minLeg) { hit = j; break; }
+    if (hit < 0) break; const a = V[hit - 1], p = V[hit], q = V[hit + 1], b = V[hit + 2], mx = (p.x + q.x) / 2, my = (p.y + q.y) / 2;
+    const d1x = p.x - a.x, d1y = p.y - a.y, d2x = b.x - q.x, d2y = b.y - q.y, den = d1x * d2y - d1y * d2x; let nx = mx, ny = my;
+    if (Math.abs(den) > 1e-9) { const t = ((q.x - a.x) * d2y - (q.y - a.y) * d2x) / den, ix = a.x + t * d1x, iy = a.y + t * d1y; if (Math.hypot(ix - mx, iy - my) < 1.5 * minLeg) { nx = ix; ny = iy; } }
+    V.splice(hit, 2, {i: p.i, x: nx, y: ny, fx: false}); }
+  // corner ke baad bhi chhota mod jo zaroori nahi, hatao
+  for (let j = V.length - 2; j >= 1; j--) { const v = V[j]; if (!v.fx && dev(V[j - 1], v, V[j + 1]) < 3) V.splice(j, 1); }
+  const ll = v => (o.lat + v.y / KY).toFixed(6) + ", " + (o.lon + v.x / cx).toFixed(6), pts = [];
+  V.forEach((v, j) => { info.len += j ? Math.hypot(v.x - V[j - 1].x, v.y - V[j - 1].y) : 0;
+    const ms = F[v.i] && v.fx ? F[v.i].m : null;
+    if (j === 0) { pts.push({k: "start", ll: ll(v), nm: "", g: 1}); if (ms) ms.forEach(m => pts.push({k: m.k, ll: ll(v), nm: m.nm || "", g: 1})); return; }
+    if (ms) { ms.forEach(m => pts.push({k: m.k, ll: ll(v), nm: m.nm || "", g: 1})); if (j === V.length - 1) pts.push({k: "end", ll: ll(v), nm: "", g: 1}); return; }
+    if (j === V.length - 1) { pts.push({k: "end", ll: ll(v), nm: "", g: 1}); return; }
+    const d = Math.round(dev(V[j - 1], v, V[j + 1])), sh = d >= turnA - 2; sh ? info.sharp++ : info.bend++;
+    pts.push({k: "pt", ll: ll(v), nm: sh ? `Sharp mod ${d}°` : `Halka mod ${d}°`, g: 1}); });
+  // crossing / landmark: line ka aakar nahi badalte, seedhi line par apni jagah (projection) par jude
+  if (side.length) { const ri = V.map(v => F[v.i].ri), at = [];
+    side.forEach(m => { const q = raw[m.i]; if (!q) return; const P = {x: (q[1] - o.lon) * cx, y: (q[0] - o.lat) * KY};
+      let best = null; for (let j = 0; j < V.length - 1; j++) { const A = V[j], B = V[j + 1], dx = B.x - A.x, dy = B.y - A.y, L2 = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((P.x - A.x) * dx + (P.y - A.y) * dy) / L2));
+        const d = Math.hypot(P.x - A.x - t * dx, P.y - A.y - t * dy) + (m.i < ri[j] - 2 || m.i > ri[j + 1] + 2 ? 1e4 : 0); if (!best || d < best.d) best = {d, j, t, x: A.x + t * dx, y: A.y + t * dy}; }
+      if (best) at.push({c: best.j + best.t, p: {k: m.k, ll: ll(best), nm: m.nm || "", g: 1}}); });
+    // pts me har vertex ka sthan (start ke saath ke mark bhi) dhoondo, phir chainage ke kram me daalo
+    const vi = []; let pj = 0; pts.forEach((p, k) => { if (k && p.ll !== pts[k - 1].ll) pj++; vi.push(pj); });
+    at.sort((a, b) => a.c - b.c); const res = [];
+    pts.forEach((p, k) => { res.push(p); if (k === pts.length - 1 || vi[k + 1] !== vi[k]) { const j = vi[k]; while (at.length && at[0].c < j + 1 && j < V.length - 1) res.push(at.shift().p); } });
+    const endI = res.findIndex(p => p.k === "end"); if (at.length) res.splice(endI < 0 ? res.length : endI, 0, ...at.map(a => a.p));
+    pts.length = 0; pts.push(...res); }
+  info.verts = V.length; info.len = Math.round(info.len);
+  return {pts, info};
+}
+
+/* PRATIK 6-Dec: crossings. Railway hamesha UG (HDD); NH aur nahar UG ya OH (chuno) */
+const XK = {XRL: ["xRl", "Railway crossing"], XNH: ["xNh", "NH / NHAI crossing"], XC: ["xC", "Nahar / canal crossing"]};
+const xUG = (c, tag) => tag === "XRL" || (tag === "XNH" && (c.xNhMode || "UG") === "UG") || (tag === "XC" && c.xCMode === "UG");
+const xLen = (c, tag) => +c[XK[tag][0] + "Len"] || ({XRL: 100, XNH: 60, XC: 50})[tag];
+
+/* pole engine: Estimate Builder ka lineGen, survey ke x,y par */
+function lineGen(S) {
+  const v = S.v, c = S.cfg, Gm = geometry(S), P = Gm.P;
+  const res = {v, poles: [], spans: [], ug: [], warn: Gm.warn.slice(), oh: 0, ugm: 0, P, xug: [], xce: 0, guard: 0, o: Gm.o, total: 0};
+  if (P.length < 2) return res;
+  const ch = [0]; for (let i = 1; i < P.length; i++) ch[i] = ch[i - 1] + Math.hypot(P[i].x - P[i - 1].x, P[i].y - P[i - 1].y);
+  P.forEach((p, i) => p.ch = ch[i]);
+  const total = res.total = ch[ch.length - 1];
+  const at = d => { let i = 1; while (i < P.length - 1 && ch[i] < d) i++; const a = P[i - 1], b = P[i], seg = ch[i] - ch[i - 1] || 1, t = Math.min(1, Math.max(0, (d - ch[i - 1]) / seg)); return {x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t}; };
+  let cur = null;
+  P.forEach((p, i) => { if ((p.tag === "UGS" || p.tag === "UGH") && !cur) cur = {a: ch[i], m: p.tag === "UGH" ? "H" : "N", ia: i}; else if (p.tag === "UGE" && cur) { cur.b = ch[i]; cur.ib = i; res.ug.push(cur); cur = null; } });
+  if (cur) { cur.b = total; cur.ib = P.length - 1; res.ug.push(cur); res.warn.push("UG shuru ke baad UG khatam nahi mila: route ke aakhir tak UG maana."); }
+  res.ug = res.ug.filter(u => u.b - u.a > 0.5);
+  const runs = []; let s = 0; for (const u of res.ug) { if (u.a - s > 0.5) runs.push([s, u.a]); s = u.b; } if (total - s > 0.5) runs.push([s, total]);
+  const span = Math.max(10, +c.span || 50);
+  runs.forEach((rn, ri) => {
+    const req = [rn[0]]; P.forEach((p, i) => { if (ch[i] > rn[0] + 0.5 && ch[i] < rn[1] - 0.5 && !noPole(p.tag)) req.push(ch[i]); }); req.push(rn[1]);
+    const pl = [];
+    for (let j = 0; j < req.length - 1; j++) { const a = req[j], b = req[j + 1], n = Math.max(1, Math.ceil((b - a) / span - 1e-9)); for (let k = 0; k < n; k++) pl.push(a + (b - a) * k / n); }
+    pl.push(rn[1]);
+    const startPole = res.poles.length;
+    pl.forEach((d, k) => { const g = at(d), src = P.findIndex(p => Math.abs(p.ch - d) < 0.5 && !noPole(p.tag));
+      res.poles.push({ch: d, x: g.x, y: g.y, run: ri, src, tag: src >= 0 ? P[src].tag : "", nm: src >= 0 ? P[src].nm : "", first: k === 0, last: k === pl.length - 1}); });
+    res.oh += rn[1] - rn[0];
+    const rp = res.poles.slice(startPole);
+    rp.forEach((p, k) => {
+      if (k > 0 && k < rp.length - 1) { const a = rp[k - 1], b = rp[k + 1], br = (q, w) => Math.atan2(w.y - q.y, w.x - q.x) * 180 / Math.PI; let dv = Math.abs(br(p, b) - br(a, p)); if (dv > 180) dv = 360 - dv; p.dev = dv; }
+      if (p.first || p.last) { const atUG = res.ug.some(u => Math.abs((p.first ? u.b : u.a) - p.ch) < 0.6); p.t = atUG ? "CE" : "END"; }
+      else { const d = p.dev || 0; /* PRATIK 6-Dec: sirf sharp turn par TP/4P, baaki seedhi line (SP) */ p.t = d <= +c.a1 + 1e-6 ? "SP" : d <= +c.a3 + 1e-6 ? "TP" : "FP"; }
+      if (p.tag === "TAP") p.t = "FP";
+    });
+    let cnt = 0; const se = +c.secEvery || 0;
+    rp.forEach((p, k) => { if (k === 0) { cnt = 0; return; } cnt++; if (p.t !== "SP") { cnt = 0; return; } if (se && cnt >= se && k < rp.length - 1) { p.t = "DP"; p.sec = 1; cnt = 0; } });
+  });
+  const PT = {SP: "spPole", DP: "dpPole", TP: "tpPole", FP: "fpPole", END: "endPole", CE: "cePole"};
+  res.poles.forEach((p, i) => { p.no = i + 1; p.p = c[PT[p.t]] || c.stPole; });
+  for (let i = 0; i < res.poles.length - 1; i++) { const a = res.poles[i], b = res.poles[i + 1]; if (a.run !== b.run) continue; res.spans.push({i, len: b.ch - a.ch, x: []}); }
+  P.forEach((p, j) => { if (!isX(p.tag)) return; const d = ch[j]; const sp = res.spans.find(q => res.poles[q.i].ch <= d + 0.01 && res.poles[q.i + 1].ch >= d - 0.01);
+    if (!sp) { res.warn.push(`Point ${p.i + 1} (${TAGN[p.tag]}) UG hisse me hai, guarding nahi lagi.`); return; }
+    if (XK[p.tag] && xUG(c, p.tag)) { res.xug.push({len: xLen(c, p.tag), tag: p.tag, ch: d}); sp.xu = (sp.xu || []).concat(p.tag); for (const q of [res.poles[sp.i], res.poles[sp.i + 1]]) { q.t = "CE"; q.p = c.cePole || c.stPole; } return; }
+    sp.x.push(p.tag);
+    if (p.tag === "XNH" || p.tag === "XRL") for (const q of [res.poles[sp.i], res.poles[sp.i + 1]]) { if (q.t === "SP") q.t = "DP"; if (c.crossPole !== "same") q.p = c.crossPole; } });
+  for (const k in S.ovr) { const p = res.poles[+k]; if (p) { if (S.ovr[k].t) p.t = S.ovr[k].t; if (S.ovr[k].p) p.p = S.ovr[k].p; p.ov = 1; } }
+  res.poles.forEach(p => { if (p.t === "EX") return; if (!D.LS[v][p.p] || !D.LS[v][p.p][p.t]) { const alt = Object.keys(D.LS[v]).find(q => D.LS[v][q][p.t]); res.warn.push(`Loc ${p.no}: ${TS[p.t]} ka schedule ${LSN[v][p.p] || p.p} par nahi hai, ${LSN[v][alt]} liya.`); p.p = alt; } });
+  if (Gm.inv) res.poles.forEach(p => Object.assign(p, Gm.inv(p.x, p.y)));
+  res.ugm = res.ug.reduce((t, u) => t + (u.b - u.a), 0);
+  res.guard = res.spans.filter(q => q.x.length).length;
+  res.xce = 0;
+  return res;
+}
+function cePoleOf(S) { const v = S.v, c = S.cfg; let cp = c.cePole || c.stPole; if (!D.LS[v][cp] || !D.LS[v][cp].CE) cp = Object.keys(D.LS[v]).find(q => D.LS[v][q].CE); return cp; }
+/* PRATIK 6-Dec: jo CE / cable riser DP khud joda jaye, uspar bhi O/D kit: single ckt 2, double ckt 4 */
+const extraCE = G => G.poles.filter(p => p.t === "CE" && p.ov).length;
+function risers(S, G) { const c = S.cfg; if ((c.ugJoint || "st") !== "riser") return {n: 0, p: ""}; const RE = Math.max(50, +c.riserEvery || 450);
+  return {n: G.ug.reduce((s, u) => s + Math.max(0, Math.ceil((u.b - u.a) / RE - 1e-9) - 1), 0), p: cePoleOf(S)}; }
+
+/* estimate rows: Estimate Builder ka lineItems */
+function lineItems(S, G) {
+  const v = S.v, c = S.cfg, rows = [], dps = +c.dpStay || 0;
+  if (!G || G.poles.length + G.ug.length + G.xug.length === 0) return rows;
+  const dpStay = cc => cc.map(x => /stay/i.test(x[0]) ? [x[0], x[1], x[2], dps] : x).filter(x => x[3]);
+  const cnt = {}; G.poles.forEach(p => { if (p.t === "EX") return; const k = p.t + "|" + p.p; cnt[k] = (cnt[k] || 0) + 1; });
+  const RE = Math.max(50, +c.riserEvery || 450), riserMode = (c.ugJoint || "st") === "riser", RS = risers(S, G);
+  if (RS.n) cnt["CE|" + RS.p] = (cnt["CE|" + RS.p] || 0) + RS.n;
+  const order = ["SP", "DP", "TP", "FP", "END", "CE"];
+  Object.keys(cnt).sort((a, b) => { const [ta, pa] = a.split("|"), [tb, pb] = b.split("|"); return order.indexOf(ta) - order.indexOf(tb) || pb.localeCompare(pa); }).forEach(k => {
+    const [t, p] = k.split("|"), s = D.LS[v][p][t], sc = t === "DP" ? dpStay(s.c) : s.c;
+    rows.push({k: "S", n: `Cost of ${TN[t]} on ${LSN[v][p]} Long with all fittings (${s.no.replace("SCHEDULE", "Sch")}${t === "DP" ? ", " + dps + " stays" : ""})`, u: "No.", q: cnt[k], c: sc,
+      dn: `Decentralized items for ${TN[t]} on ${LSN[v][p]} Long (Excluding pole & centralised items)`, dr: compSum(s.d), r: compSum(sc) + compSum(s.d), sup: {t, p}, d: s.d, sch: s.no + ": " + s.t});
+  });
+  const km = G.oh / 1000;
+  if (km > 0) { const cd = SIR[c.cond], q = r2(km * 3 * (1 + (+c.wast || 0) / 100));
+    rows.push({k: "C", n: `Cost of ${cd[0]} (including sag, cutting & wastage) (${r2(km)} km x 3 + ${c.wast}%)`, cn: cd[0], u: "Km.", q, r: R(cd[0], cd[2]), cond: 1});
+    const sl = DEC["slv" + (c.cond === "weasel" ? "weasel" : c.cond === "rabbit" ? "rabbit" : "dog")], sq = c.sleeves !== "" ? +c.sleeves : 3 * Math.ceil(km / 5);
+    if (sq) rows.push({k: "D", n: sl[0], u: "No.", q: sq, r: R(sl[0], sl[2])}); }
+  const UGL = G.ug.concat(G.xug.map(x => ({a: 0, b: x.len, m: "H", x: x.tag})));
+  if (UGL.length) {
+    let ck = c.ugCable; if (!CABLES[v].includes(ck)) ck = CABLES[v][0];
+    const cd = SIR[ck], sz = ck.slice(1), ckt = +c.ugCkt || 1; let cab = 0, od = 0, stj = 0, trN = 0, trH = 0, mk = 0;
+    UGL.forEach(u => { const len = u.b - u.a, nr = riserMode && !u.x ? Math.max(0, Math.ceil(len / RE - 1e-9) - 1) : 0, per = len * (1 + (+c.slack || 0) / 100) + 2 * (1 + nr) * (+c.riser || 0);
+      cab += ckt * per; od += 2 * ckt * (1 + nr); if (!riserMode) stj += ckt * Math.max(0, Math.ceil(per / (+c.drum || 500)) - 1);
+      const h = u.m === "H" ? len : Math.min(len, u.hdd || 0); trH += h; trN += len - h; mk += Math.ceil(len / (+c.mkEvery || 200)) + 1; });
+    const xc = extraCE(G); if (xc) { od += 2 * ckt * xc; cab += ckt * 2 * (+c.riser || 0) * xc; }
+    cab = Math.ceil(cab / 10) * 10; trN = Math.round(trN); trH = Math.round(trH);
+    rows.push({k: "C", n: `Cost of ${cd[0]}${ckt > 1 ? " for laying in D/C (" + ckt + " cables)" : ""}`, cn: cd[0], u: "Mtr.", q: cab, r: R(cd[0], cd[2]), cable: 1});
+    const ko = SIR["k" + sz + "o"], ks = SIR["k" + sz + "s"];
+    rows.push({k: "C", n: ko[0], u: "No.", q: od, r: R(ko[0], ko[2]), kit: "o"});
+    if (stj) rows.push({k: "C", n: ks[0], u: "No.", q: stj, r: R(ks[0], ks[2]), kit: "s"});
+    if (trN) rows.push({k: "D", n: DEC.cablesw[0].replace("33 KV", v + " KV"), u: "Mtr.", q: trN, r: R(DEC.cablesw[0], DEC.cablesw[2]), lay: "N"});
+    if (trH) { rows.push({k: "D", n: DEC.cablehdd[0], u: "Mtr.", q: trH, r: R(DEC.cablehdd[0], DEC.cablehdd[2]), lay: "H"}); rows.push({k: "D", n: DEC.hdpe[0], u: "Mtr.", q: trH * ckt, r: R(DEC.hdpe[0], DEC.hdpe[2]), hdpe: 1}); }
+    const hs = D.MISC[v].HOIST; rows.push({k: "D", n: `Hoisting of ${v} KV cable with G.I. pipe 6" dia, 3 m & clamps (${hs.no.replace("SCHEDULE", "Sch")})`, u: "No.", q: od, r: compSum(hs.d), hoist: 1});
+    rows.push({k: "D", n: DEC.tape[0], u: "Mtr.", q: trN + trH, r: R(DEC.tape[0], DEC.tape[2])});
+    rows.push({k: "D", n: DEC.marker[0], u: "No.", q: mk, r: R(DEC.marker[0], DEC.marker[2])});
+    rows.push({k: "D", n: DEC.hvt[0], u: "No.", q: ckt, r: R(DEC.hvt[0], DEC.hvt[2])});
+  }
+  const gq = (G.guard || 0) + (+c.extraGuard || 0);
+  if (gq) { const g = D.MISC[v].GUARD; rows.push({k: "S", n: `Guarding of ${v} KV line (${g.no.replace("SCHEDULE", "Sch")}, per span)`, u: "Span", q: gq, c: g.c, dn: `Guarding of ${v} KV line excl. centralised items`, dr: compSum(g.d), r: compSum(g.c) + compSum(g.d), d: g.d, sch: g.no + ": " + g.t, guard: 1}); }
+  if (+c.tree) rows.push({k: "D", n: DEC.tree[0], u: "Km.", q: +c.tree, r: R(DEC.tree[0], DEC.tree[2])});
+  return rows;
+}
+function assemble(S, G) {
+  const rows = lineItems(S, G); rows.forEach(x => x.amt = x.q * x.r);
+  const cen = new Map(), dec = new Map();
+  const addC = (n, u, r, q) => { const key = nk(n) + "|" + u + "|" + r, o = cen.get(key) || {n: nk(n), u, r, q: 0}; o.q += q; cen.set(key, o); };
+  const addD = (n, u, r, q) => { const key = nk(n) + "|" + r, o = dec.get(key) || {n: nk(n), u, r, q: 0}; o.q += q; dec.set(key, o); };
+  for (const x of rows) {
+    if (x.k === "C") addC(x.cn && !x.cond && !x.cable ? x.cn : x.n, x.u, x.r, x.q);
+    else if (x.k === "D") addD(x.n, x.u, x.r, x.q);
+    else { for (const c of x.c) addC(c[0], c[1], R(c[0], c[2]), c[3] * x.q); if (x.dr) addD(x.dn, x.u, x.dr, x.q); }
+  }
+  const C = [...cen.values()].filter(o => o.q), Dd = [...dec.values()].filter(o => o.q);
+  C.forEach(o => { o.q = r2(o.q); o.amt = o.q * o.r; }); Dd.forEach(o => { o.q = r2(o.q); o.amt = o.q * o.r; });
+  return {rows, C, D: Dd, est: rows.reduce((s, x) => s + x.amt, 0), ce: C.reduce((s, x) => s + x.amt, 0), de: Dd.reduce((s, x) => s + x.amt, 0)};
+}
+
+function words(n) { n = Math.round(n); const a = ["", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen", "Seventeen", "Eighteen", "Nineteen"], b = ["", "", "Twenty", "Thirty", "Forty", "Fifty", "Sixty", "Seventy", "Eighty", "Ninety"];
+  const two = x => x < 20 ? a[x] : b[Math.floor(x / 10)] + (x % 10 ? " " + a[x % 10] : ""), three = x => (x >= 100 ? a[Math.floor(x / 100)] + " Hundred" + (x % 100 ? " " : "") : "") + (x % 100 ? two(x % 100) : "");
+  if (n === 0) return "Zero"; let s = ""; const cr = Math.floor(n / 1e7); n %= 1e7; const lk = Math.floor(n / 1e5); n %= 1e5; const th = Math.floor(n / 1e3); n %= 1e3;
+  if (cr) s += (cr > 99 ? words(cr) : two(cr)) + " Crore "; if (lk) s += two(lk) + " Lakh "; if (th) s += two(th) + " Thousand "; if (n) s += three(n); return s.trim(); }
+
+function autoWork(S, G) { const m = S.meta, d = m.dist ? `, Distt-${m.dist}` : "", ft = m.from && m.to ? ` from ${m.from} to ${m.to}` : "";
+  return `Estimate for Construction of ${S.v} kV Line${m.name ? " " + m.name : ""}${ft}${G && G.poles.length ? ` (Length: Approx. ${r2((G.oh + G.ugm) / 1000)} km)` : ""}${d}`; }
+
+/* sheet model (values + Excel formulas) */
+function SH(name, widths) { return {name, widths, rows: [], merges: [], add(cells, o = {}) { this.rows.push({cells, o}); return this.rows.length; }, merge(a) { this.merges.push(a); }}; }
+const cl = (v, o = {}) => Object.assign({v}, o);
+function signRow(S, s, six) { const p = S.meta.sign.split("|").map(x => x.trim()); s.add([]); s.add([]);
+  if (six) s.add([cl(""), cl(p[0] || "", {wrap: 1}), cl(p[1] || ""), "", "", cl(p[2] || "")], {role: "sg"}); else s.add([cl(""), cl((p[0] || "") + "        " + (p[1] || ""), {wrap: 1}), cl(p[2] || "")], {role: "sg"}); }
+
+function buildSheets(S, G, A) {
+  { let k = 0; for (const x of A.rows) x.ax = x.k === "S" && x.c ? ++k : 0; }
+  const work = S.meta.work || autoWork(S, G), Sh = {};
+  const mkList = (name, title, list) => { const s = SH(name, [7, 58, 9, 11, 12, 15]); s.kind = name === "Centralized" ? "cen" : "dec"; s.add([cl(work, {b: 1, wrap: 1})], {role: "wt"}); s.merge("A1:F1"); s.add([cl(title, {b: 1})], {role: "st"}); s.merge("A2:F2");
+    s.add(["S.N.", "PARTICULARS", "UNIT", "QTY", "RATE", "AMOUNT"].map(t => cl(t, {b: 1, hd: 1})), {role: "hd"}); let sn = 0; const first = 4;
+    for (const x of list) { const r = s.rows.length + 1; s.add([cl(++sn), cl(x.n, {wrap: 1}), cl(x.u), cl(x.q, {nf: "q"}), cl(x.r, {nf: "r"}), cl(x.amt, {f: `D${r}*E${r}`, nf: "a"})], {role: "bd"}); }
+    const last = s.rows.length, tot = list.reduce((a, x) => a + x.amt, 0);
+    const tr = s.add([cl("Total Rs.", {b: 1}), "", "", "", "", cl(tot, {f: `SUM(F${first}:F${last})`, nf: "a", b: 1})], {role: "tot"}); s.merge(`A${tr}:E${tr}`);
+    const sr = s.add([cl("Say Rs.", {b: 1}), "", "", "", "", cl(Math.round(tot), {f: `ROUND(F${tr},0)`, nf: "a", b: 1})], {role: "tot"}); s.merge(`A${sr}:E${sr}`);
+    signRow(S, s, 1); s.say = sr; return s; };
+  Sh.cen = mkList("Centralized", "CENTRALIZED", A.C); Sh.dec = mkList("Decentralized", "DECENTRALIZED", A.D);
+  const e = SH("Estimate", [7, 62, 9, 11, 13, 15]); e.kind = "est"; e.add([cl(work, {b: 1, wrap: 1})], {role: "wt"}); e.merge("A1:F1"); e.add([cl("ESTIMATE", {b: 1})], {role: "st"}); e.merge("A2:F2");
+  e.add(["S.N.", "PARTICULARS", "UNIT", "QTY", "RATE (Rs.)", "AMOUNT (Rs.)"].map(t => cl(t, {b: 1, hd: 1})), {role: "hd"});
+  let sn = 0; const cabCells = [];
+  for (const x of A.rows) { const r = e.rows.length + 1; e.add([cl(++sn), cl(x.n + (x.ax ? ` (Annexure-${x.ax})` : ""), {wrap: 1}), cl(x.u), cl(x.q, {nf: "q"}), cl(x.r, {nf: "r"}), cl(x.amt, {f: `D${r}*E${r}`, nf: "a"})], {role: "bd"}); if (x.cable) cabCells.push(["F" + r, x.amt]); }
+  const tA = A.est, la = e.rows.length;
+  const T_ = (lab, v, f) => { const r = e.add([cl(lab, {b: 1}), "", "", "", "", cl(v, {f, nf: "a", b: 1})], {role: "tot"}); e.merge(`A${r}:E${r}`); return r; };
+  const rA = T_("Total Rs.", tA, `SUM(F4:F${la})`), eSay = T_("Say Rs.", Math.round(tA), `ROUND(F${rA},0)`);
+  const chk = Math.round(A.ce) + Math.round(A.de); signRow(S, e, 1); e.add([]);
+  const ck = e.add([cl(""), cl("Check: Centralized + Decentralized (Say)"), "", "", "", cl(chk, {f: `Centralized!F${Sh.cen.say}+Decentralized!F${Sh.dec.say}`, nf: "a"})], {role: "ck"});
+  e.add([cl(""), cl("Difference (should be 0, ±1 rounding)"), "", "", "", cl(Math.round(tA) - chk, {f: `F${eSay}-F${ck}`, nf: "a"})], {role: "ck"});
+  Sh.est = e;
+  Sh.ax = annexSheet(S, A, work);
+  /* Abstract: line format (Estimate Builder) */
+  const ab = SH("Abstract", [8, 78, 18]); ab.kind = "ab"; ab.add([cl(work, {b: 1, wrap: 1})], {role: "wt"}); ab.add([cl("ABSTRACT", {b: 1})], {role: "at"}); ab.merge("A1:C1"); ab.merge("A2:C2");
+  ab.add(["S.NO.", "PARTICULARS", "AMOUNT (In Rs.)"].map(t => cl(t, {b: 1, hd: 1})), {role: "hd"});
+  const ESAY = Math.round(tA), row = +S.row || 0, X = (S.extra || []).filter(x => +x.a);
+  const r1 = ab.add([cl("1 (a)"), cl("Estimate Cost"), cl(ESAY, {f: `Estimate!F${eSay}`, nf: "a", b: 1})]);
+  ab.add([cl("(b)"), cl("Centralized Item"), cl(Math.round(A.ce), {f: `Centralized!F${Sh.cen.say}`, nf: "a"})]);
+  ab.add([cl("(c)"), cl("Decentralized Item"), cl(Math.round(A.de), {f: `Decentralized!F${Sh.dec.say}`, nf: "a"})]);
+  const cabV = cabCells.reduce((a, c) => a + c[1], 0), cabF = cabCells.length ? cabCells.map(c => "Estimate!" + c[0]).join("+") : "0";
+  const a1 = ESAY / 1.18, ra1 = ab.add([cl("A(1)"), cl("Estimated cost without GST (A/1.18)"), cl(a1, {f: `C${r1}/1.18`, nf: "a"})]);
+  const bv = (a1 - cabV / 1.18) * 0.1 + a1 * 0.05;
+  const rb = ab.add([cl("B"), cl("Cartage @ 5% of Sl. No. A(1) & erection charges @ 10% of Sl. No. A(1) except cable cost", {wrap: 1}), cl(bv, {f: `(C${ra1}-((${cabF})/1.18))*0.1+C${ra1}*0.05`, nf: "a"})]);
+  const rc = ab.add([cl("C"), cl("GST @ 18% on cartage & erection charges (on Sl. No. B)"), cl(bv * .18, {f: `C${rb}*18%`, nf: "a"})]);
+  const dv = ESAY + bv * 1.18, rd = ab.add([cl("D"), cl("TOTAL (A+B+C) Rs.", {b: 1}), cl(dv, {f: `C${r1}+C${rb}+C${rc}`, nf: "a", b: 1})]);
+  const re = ab.add([cl("E"), cl("Contingency charges @ 3% (on Sl. No. D)"), cl(dv * .03, {f: `C${rd}*3%`, nf: "a"})]);
+  const rf = ab.add([cl("F"), cl("T&P charges @ 1.5% (on Sl. No. D)"), cl(dv * .015, {f: `C${rd}*1.5%`, nf: "a"})]);
+  const gv = dv * 1.045, rg = ab.add([cl("G"), cl("SUB-TOTAL Rs. (D+E+F)", {b: 1}), cl(gv, {f: `C${rd}+C${re}+C${rf}`, nf: "a", b: 1})]);
+  const rh = ab.add([cl("H"), cl("Labour Cess @ 1% (on Sl. No. G)"), cl(gv * .01, {f: `C${rg}*1%`, nf: "a"})]);
+  const ri = ab.add([cl("I"), cl("Total Rs. (G+H)", {b: 1}), cl(gv * 1.01, {f: `C${rg}+C${rh}`, nf: "a", b: 1})]);
+  const ex = []; if (row) ex.push(ab.add([cl(""), cl("ROW issue / file and documentation preparation charges and liaisoning charges for Defence / NHAI / PWD / Nagar Nigam / NOC", {wrap: 1}), cl(row, {nf: "a"})]));
+  for (const x of X) ex.push(ab.add([cl(""), cl(x.t || "Extra", {wrap: 1}), cl(+x.a, {nf: "a"})]));
+  const GT = Math.round(gv * 1.01 + row + X.reduce((a, x) => a + +x.a, 0));
+  ab.say = ab.add([cl(""), cl("GRAND TOTAL", {b: 1}), cl(GT, {f: `ROUND(C${ri}${ex.map(r => "+C" + r).join("")},0)`, nf: "a", b: 1})], {gt: 1});
+  ab.rows.forEach((r, i) => { if (i > 2 && !r.o.role) r.o.role = r.cells[1] && r.cells[1].b ? "abt" : "ab"; });
+  signRow(S, ab, 0); ab.add([]);
+  const rr = ab.add([cl(`Estimate Recommended for Rs. ${GT}.00 Only (Rs. ${words(GT)} Only)`, {wrap: 1, b: 1})], {role: "rec"}); ab.merge(`A${rr}:C${rr}`);
+  ab.add([]); ab.add([cl(""), cl("Ex. ENGR.")], {role: "ft"}); ab.add([cl(""), cl("E.W.D. GONDA")], {role: "ft"});
+  Sh.ab = ab;
+  const al = SH("Allocation", [6, 26, 80]); al.kind = "al"; al.add([cl("ALLOCATION SHEET", {b: 1})], {role: "alt"}); al.merge("A1:C1");
+  [["NAME OF DIVISION:-", S.meta.div], ["NAME OF WORK:-", work], ["MAJOR HEAD:-", S.meta.head], ["MINOR HEAD:-", S.meta.head], ["ESTIMATE AMOUNT:-", `Rs. ${GT}.00 Only (Rs. ${words(GT)} Only)`], ["ESTIMATE SANCTIONED NO:-", ""]]
+    .forEach((r, i) => al.add([cl(i + 1), cl(r[0], {b: 1}), cl(r[1], {wrap: 1})], {role: "al"}));
+  al.add([]); al.add([]); al.add([cl(""), cl("Allocation Checked")], {role: "ft"}); al.add([]); al.add([cl(""), cl("D.A. (W)"), cl("Ex. ENGR.")], {role: "ft"}); al.add([cl(""), cl(""), cl("E.W.D. GONDA")], {role: "ft"});
+  Sh.al = al;
+  Sh.lc = lineSheet(S, G);
+  return {Sh, GT, ESAY, work, abs: {a1, bv, c: bv * .18, dv, e: dv * .03, f: dv * .015, gv, h: gv * .01, i: gv * 1.01}};
+}
+function annexSheet(S, A, work) { const L = A.rows.filter(x => x.ax); if (!L.length) return null;
+  const s = SH("Annexure", [7, 62, 9, 11, 13, 15]); s.kind = "ax"; s.breaks = [];
+  for (const x of L) {
+    if (s.rows.length) s.breaks.push(s.rows.length);
+    let r = s.add([cl(`ANNEXURE-${x.ax}`, {b: 1})], {role: "st"}); s.merge(`A${r}:F${r}`);
+    r = s.add([cl(`Cost of ${x.n.replace(/^Cost of /, "")}`, {b: 1, wrap: 1})], {role: "wt"}); s.merge(`A${r}:F${r}`);
+    if (x.sch) { r = s.add([cl(`As per ${x.sch} (2026-27)`, {wrap: 1})], {role: "pt"}); s.merge(`A${r}:F${r}`); }
+    s.add(["S.N.", "PARTICULARS", "UNIT", "QTY", "RATE (Rs.)", "AMOUNT (Rs.)"].map(t => cl(t, {b: 1, hd: 1})), {role: "hd"});
+    const blk = (title, list) => { if (!list || !list.length) return null; let rr = s.add([cl(title, {b: 1})], {role: "pt"}); s.merge(`A${rr}:F${rr}`);
+      const f = s.rows.length + 1; let n = 0, t = 0;
+      for (const c of list) { const rt = R(c[0], c[2]), q = c[3], r1 = s.rows.length + 1; t += rt * q; s.add([cl(++n), cl(c[0], {wrap: 1}), cl(c[1]), cl(q, {nf: "q"}), cl(rt, {nf: "r"}), cl(rt * q, {f: `D${r1}*E${r1}`, nf: "a"})], {role: "bd"}); }
+      rr = s.add([cl(`Total (${title.split(":")[0]})`, {b: 1}), "", "", "", "", cl(t, {f: `SUM(F${f}:F${s.rows.length})`, nf: "a", b: 1})], {role: "tot"}); s.merge(`A${rr}:E${rr}`); return [rr, t]; };
+    const a = blk("A: Centralised items", x.c), b = blk("B: Decentralised items", x.d);
+    const tot = (a ? a[1] : 0) + (b ? b[1] : 0), f = [a && `F${a[0]}`, b && `F${b[0]}`].filter(Boolean).join("+") || "0";
+    r = s.add([cl(`Cost of one ${x.u === "Span" ? "span" : "structure"} (A+B) Rs.`, {b: 1}), "", "", "", "", cl(tot, {f, nf: "a", b: 1})], {role: "tot"}); s.merge(`A${r}:E${r}`);
+    r = s.add([cl(`Quantity in estimate: ${x.q} ${x.u}  =  Rs.`, {b: 1}), "", "", "", "", cl(tot * x.q, {f: `F${r}*${x.q}`, nf: "a", b: 1})], {role: "tot"}); s.merge(`A${r}:E${r}`);
+    s.add([]); signRow(S, s, 1);
+  }
+  return s; }
+function remarks(G, i) { const p = G.poles[i], sp = G.spans.find(x => x.i === i), nx = G.poles[i + 1];
+  return [p.tag && !noPole(p.tag) ? TAGN[p.tag] : "", p.nm, p.sec ? "Section point" : "", sp && sp.x.length ? "Next span: " + sp.x.map(t => TAGN[t]).join(", ") + " (guarding)" : "",
+    sp && sp.xu ? "Next span: " + sp.xu.map(t => TAGN[t]).join(", ") + " (UG cable)" : "", nx && nx.run !== p.run ? "UG cable to Loc " + (i + 2) : "", p.ov ? "Manual" : ""].filter(Boolean).join("; "); }
+function lineSheet(S, G) { const v = S.v, c = S.cfg, gps = !!G.o, s = SH(`Line Chart ${v}kV`, gps ? [6, 10, 9, 9, 11, 22, 11, 11, 40] : [6, 10, 9, 9, 11, 22, 40]);
+  s.add([cl(`LINE CHART: ${v} KV line ${S.meta.name || ""} (span-wise pole schedule)`, {b: 1})], {role: "st"}); s.merge(gps ? "A1:I1" : "A1:G1");
+  s.add([cl(`OH route ${r2(G.oh / 1000)} km, UG ${r2(G.ugm / 1000)} km, max span ${c.span} m, supports ${G.poles.filter(p => p.t !== "EX").length}. Deviation = angle between back and ahead spans.`, {wrap: 1})]); s.merge(gps ? "A2:I2" : "A2:G2");
+  s.add(["Loc.", "Chainage (m)", "Span (m)", "Dev. (°)", "Support", "Pole"].concat(gps ? ["Latitude", "Longitude"] : [], ["Remarks"]).map(t => cl(t, {b: 1, hd: 1})), {role: "hd"});
+  G.poles.forEach((p, i) => { const sp = G.spans.find(x => x.i === i - 1);
+    s.add([cl(p.no), cl(Math.round(p.ch), {nf: "q"}), cl(sp ? r2(sp.len) : "", {nf: "q"}), cl(p.dev != null ? Math.round(p.dev) : ""), cl(TS[p.t]), cl(p.t === "EX" ? "Existing" : LSN[v][p.p])]
+      .concat(gps ? [cl(+p.lat.toFixed(6)), cl(+p.lon.toFixed(6))] : [], [cl(remarks(G, i), {wrap: 1})]), {role: "bd"}); });
+  s.add([]); s.add([cl(""), cl("Summary", {b: 1})]);
+  const cnt = {}; G.poles.forEach(p => { if (p.t === "EX") return; const k = TS[p.t] + " on " + LSN[v][p.p]; cnt[k] = (cnt[k] || 0) + 1; }); for (const k in cnt) s.add([cl(""), cl(k), "", "", cl(cnt[k])]);
+  G.ug.forEach((u, i) => s.add([cl(""), cl(`UG section ${i + 1}: chainage ${Math.round(u.a)} to ${Math.round(u.b)} m = ${Math.round(u.b - u.a)} m (${u.m === "H" ? "HDD" : "trench"})`)]));
+  G.xug.forEach(x => s.add([cl(""), cl(`${TAGN[x.tag]} at CH ${Math.round(x.ch)} m: UG cable by HDD ${x.len} m`)]));
+  s.add([cl(""), cl("Guarding spans: " + G.guard)]);
+  return s; }
+
+/* ===== DXF (AutoCAD R12) ===== */
+function makeDXF(S, G, B, R) { /* R = array: PDF ke liye har line/text yahan bhi record hota hai */
+  const E = [], f = n => (+n).toFixed(3), v = S.v, M = S.meta, KV = v + " KV";
+  const LAY = {ROUTE: 1, UG_CABLE: 6, POLES: 7, POLE_NO: 1, SPAN: 8, SCHEDULE: 7, LEGEND: 7, BOM: 7, STAY: 2, CROSSING: 30, TEXT: 7, BORDER: 7, LANDMARK: 3};
+  const line = (l, a, b, c, d, dash) => (R && R.push({k: "l", l, p: [a, b, c, d], dash}), E.push(`0\nLINE\n8\n${l}\n${dash ? "6\nDASHED\n" : ""}10\n${f(a)}\n20\n${f(b)}\n30\n0\n11\n${f(c)}\n21\n${f(d)}\n31\n0`));
+  const circ = (l, x, y, r) => (R && R.push({k: "c", l, x, y, r}), E.push(`0\nCIRCLE\n8\n${l}\n10\n${f(x)}\n20\n${f(y)}\n30\n0\n40\n${f(r)}`));
+  const clean = s => String(s).replace(/[^\x20-\x7E]/g, "").replace(/\s+/g, " ").trim();
+  const text = (l, s, x, y, h, rot = 0, al = 1) => { s = clean(s); if (!s) return; R && R.push({k: "t", l, s, x, y, h, rot, al});
+    E.push(`0\nTEXT\n8\n${l}\n10\n${f(x)}\n20\n${f(y)}\n30\n0\n40\n${f(h)}\n1\n${s}\n50\n${f(rot)}` + (al ? `\n72\n${al}\n73\n2\n11\n${f(x)}\n21\n${f(y)}\n31\n0` : "")); };
+  const solid = (l, a, b, c, d) => (R && R.push({k: "s", l, p: [a, b, c, d]}), E.push(`0\nSOLID\n8\n${l}\n10\n${f(a[0])}\n20\n${f(a[1])}\n30\n0\n11\n${f(b[0])}\n21\n${f(b[1])}\n31\n0\n12\n${f(c[0])}\n22\n${f(c[1])}\n32\n0\n13\n${f(d[0])}\n23\n${f(d[1])}\n33\n0`));
+  const disc = (l, x, y, r) => { const N = 12; for (let i = 0; i < N; i++) { const a1 = 2 * Math.PI * i / N, a2 = 2 * Math.PI * (i + 1) / N, p = [x + r * Math.cos(a1), y + r * Math.sin(a1)], q = [x + r * Math.cos(a2), y + r * Math.sin(a2)]; solid(l, [x, y], p, q, q); } circ(l, x, y, r); };
+  const box = (l, x, y, q) => [[-q, -q, q, -q], [q, -q, q, q], [q, q, -q, q], [-q, q, -q, -q]].forEach(w => line(l, x + w[0], y + w[1], x + w[2], y + w[3]));
+  const P = G.P, xs = P.map(q => q.x), ys = P.map(q => q.y);
+  let x0 = Math.min(...xs, 0), x1 = Math.max(...xs, 1), y0 = Math.min(...ys, 0), y1 = Math.max(...ys, 1);
+  const W = Math.max(x1 - x0, y1 - y0, 40), H = W / 110, spans = G.spans.map(s => s.len), pr = Math.min(H * 0.9, Math.max(H * 0.3, Math.min(...spans, 1e9) * 0.2));
+  /* pole symbol: SP disc, DP/END 2 disc, TP 3, 4P 4, CE disc + square */
+  const sym = (t, x, y, r, ang = 0) => { const c = Math.cos(ang), s = Math.sin(ang), o = r * 1.15;
+    if (t === "EX") { circ("POLES", x, y, r * 1.3); return; }
+    if (t === "SP") { disc("POLES", x, y, r); return; }
+    const pts = t === "TP" ? [[0, o], [-o, -o * 0.6], [o, -o * 0.6]] : t === "FP" ? [[-o, -o], [o, -o], [o, o], [-o, o]] : [[0, -o], [0, o]];
+    pts.forEach(([a, b]) => disc("POLES", x + a * c - b * s, y + a * s + b * c, r * 0.7));
+    if (t === "CE") box("UG_CABLE", x, y, r * 2.4); };
+  const dbl = (a, b, o, l = "UG_CABLE") => { const dx = b.x - a.x, dy = b.y - a.y, L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L; [o, -o].forEach(w => line(l, a.x + nx * w, a.y + ny * w, b.x + nx * w, b.y + ny * w, 1)); };
+  // route
+  for (let i = 0; i < G.poles.length - 1; i++) { const a = G.poles[i], b = G.poles[i + 1], sp = G.spans.find(s => s.i === i);
+    if (a.run !== b.run || (sp && sp.xu)) dbl(a, b, H * 0.4); else line("ROUTE", a.x, a.y, b.x, b.y); }
+  if (G.poles.length && G.ug.length) { const ugA = G.ug.find(u => u.a < 0.5), ugB = G.ug.find(u => Math.abs(u.b - G.total) < 0.5);
+    if (ugA && G.poles[0].ch > 0.5) dbl(P[0], G.poles[0], H * 0.4); if (ugB && G.poles[G.poles.length - 1].ch < G.total - 0.5) dbl(G.poles[G.poles.length - 1], P[P.length - 1], H * 0.4); }
+  G.ug.forEach(u => { const a = P[u.ia], b = P[u.ib], mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, an = Math.atan2(b.y - a.y, b.x - a.x); let ra = an * 180 / Math.PI; if (ra > 90) ra -= 180; if (ra < -90) ra += 180;
+    text("UG_CABLE", `${KV} ${cabTxt(S.cfg.ugCable)} UG CABLE ${u.m === "H" ? "BY HDD" : "IN TRENCH"} - ${Math.round(u.b - u.a)} M`, mx + Math.sin(an) * H * 3, my - Math.cos(an) * H * 3, H * 0.75, ra); });
+  // poles + labels
+  let lx = -1e9, ly = -1e9;
+  G.poles.forEach((pl, i) => { const nb = G.poles[i + 1] || G.poles[i - 1] || pl, a = Math.atan2(nb.y - pl.y, nb.x - pl.x) * (G.poles[i + 1] ? 1 : 1), nx = -Math.sin(a), ny = Math.cos(a);
+    sym(pl.t, pl.x, pl.y, pr, a);
+    if (pl.t !== "SP" || Math.hypot(pl.x - lx, pl.y - ly) > H * 4.5 || i === G.poles.length - 1) { text("POLE_NO", pl.no + (pl.t !== "SP" ? " " + TS[pl.t] : ""), pl.x + nx * H * 2.4, pl.y + ny * H * 2.4, H * 0.9); lx = pl.x; ly = pl.y; } });
+  G.spans.forEach(sp => { const a = G.poles[sp.i], b = G.poles[sp.i + 1], an = Math.atan2(b.y - a.y, b.x - a.x); let ra = an * 180 / Math.PI; if (ra > 90) ra -= 180; if (ra < -90) ra += 180;
+    if (sp.len > H * 4.5) text("SPAN", Math.round(sp.len) + " M", (a.x + b.x) / 2 + Math.sin(an) * H * 1.3, (a.y + b.y) / 2 - Math.cos(an) * H * 1.3, H * 0.7, ra); });
+  // stays (END back, TP/4P both sides, DP section along line)
+  const stay = (x, y, a) => { const L = H * 3, ex = x + L * Math.cos(a), ey = y + L * Math.sin(a); line("STAY", x, y, ex, ey); line("STAY", ex - H * 0.6 * Math.sin(a), ey + H * 0.6 * Math.cos(a), ex + H * 0.6 * Math.sin(a), ey - H * 0.6 * Math.cos(a)); };
+  G.poles.forEach((p, i) => { const pv = G.poles[i - 1], nx = G.poles[i + 1], same = q => q && q.run === p.run;
+    const ain = same(pv) ? Math.atan2(p.y - pv.y, p.x - pv.x) : null, aout = same(nx) ? Math.atan2(nx.y - p.y, nx.x - p.x) : null;
+    if (p.t === "END") { if (ain !== null && aout === null) stay(p.x, p.y, ain); else if (aout !== null) stay(p.x, p.y, aout + Math.PI); }
+    if ((p.t === "TP" || p.t === "FP" || p.t === "DP") && ain !== null && aout !== null) { stay(p.x, p.y, ain); stay(p.x, p.y, aout + Math.PI); } });
+  // crossings & landmarks
+  P.forEach(q => { if (!noPole(q.tag)) return;
+    let best = null; G.spans.forEach(s => { const a = G.poles[s.i], b = G.poles[s.i + 1], dx = b.x - a.x, dy = b.y - a.y, l2 = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((q.x - a.x) * dx + (q.y - a.y) * dy) / l2)), px = a.x + t * dx, py = a.y + t * dy, dd = Math.hypot(q.x - px, q.y - py); if (!best || dd < best.dd) best = {dd, ang: Math.atan2(dy, dx)}; });
+    const dir = best ? best.ang : 0;
+    if (q.tag === "LM") { circ("LANDMARK", q.x, q.y, pr * 1.4); text("TEXT", q.nm || "LANDMARK", q.x + H * 1.5, q.y + H * 1.5, H * 0.8, 0, 0); return; }
+    const a = dir + Math.PI / 2, len = H * 6, gap = q.tag === "XRL" ? H * 0.8 : H * 1.6, cx = Math.cos(a), cy = Math.sin(a), nx = Math.cos(dir), ny = Math.sin(dir);
+    for (const o of [-gap, gap]) line("CROSSING", q.x + nx * o - cx * len, q.y + ny * o - cy * len, q.x + nx * o + cx * len, q.y + ny * o + cy * len);
+    if (q.tag === "XRL") for (let k = -5; k <= 5; k++) line("CROSSING", q.x - nx * gap * 1.6 + cx * k * H, q.y - ny * gap * 1.6 + cy * k * H, q.x + nx * gap * 1.6 + cx * k * H, q.y + ny * gap * 1.6 + cy * k * H);
+    const ug = XK[q.tag] && xUG(S.cfg, q.tag);
+    text("CROSSING", TAGN[q.tag].toUpperCase() + (q.nm ? " - " + q.nm : "") + "  CH " + Math.round(q.ch) + " M" + (ug ? " (UG CABLE BY HDD)" : " (GUARDING)"), q.x + cx * (len + H * 1.2), q.y + cy * (len + H * 1.2), H * 0.85, 0, 0); });
+  // start / end labels
+  if (P.length) { const s0 = P[0], e0 = P[P.length - 1];
+    text("TEXT", "START: " + (s0.nm || (v === "33" ? "132/33 KV S/S / 33 KV TAPPING POINT" : "33/11 KV S/S / 11 KV TAPPING POLE")), s0.x, s0.y - H * 4, H);
+    text("TEXT", "END: " + (e0.nm || "") + " CH " + Math.round(G.total) + " M", e0.x, e0.y - H * 4, H); }
+  if (R) R.routeEnd = R.length;
+  // tables
+  const gps = !!G.o, rows = G.poles.length, RPB = 30, blocks = Math.max(1, Math.ceil(rows / RPB)), colW = gps ? 78 : 58, rh = H * 1.5;
+  const LG = [["oh", `PROPOSED ${KV} LINE (OVERHEAD) - RED`], ...(G.ug.length || G.xug.length ? [["ug", `PROPOSED ${KV} ${cabTxt(S.cfg.ugCable)} UG CABLE (DASHED) - MAGENTA`]] : []),
+    ["SP", "SP: SINGLE POLE SUPPORT"], ["DP", "DP / END-DP: DOUBLE POLE (SECTION / END)"], ["TP", "TP: TRI POLE (TURN)"], ["FP", "4P: FOUR POLE (SHARP TURN / TAPPING)"],
+    ...(G.poles.some(p => p.t === "CE") ? [["CE", "CE-DP: CABLE EXPOSURE (RISER) DOUBLE POLE"]] : []), ["stay", "STAY - YELLOW"], ["x", "CROSSING - ORANGE"]];
+  const TW = Math.max(blocks * colW * H, 62 * H), TH = (Math.min(rows, RPB) + 2) * rh + (LG.length + 2) * rh * 1.7 + (B.length + 3) * rh * 0.85 + H * 4;
+  const m = H * 14; x0 -= m; x1 += m + TW + H * 4; y1 += m; y0 -= m;
+  if (y1 - y0 < TH + H * 16) y0 = y1 - TH - H * 16;
+  const tbH = H * 22, Wd = Math.max(x1 - x0, H * 165, (y1 - y0 + tbH) * 1.414), cxm = (x0 + x1) / 2; x0 = cxm - Wd / 2; x1 = cxm + Wd / 2;
+  const Ah = Math.max(y1 - y0, Wd / 1.414 - tbH), cym = (y0 + y1) / 2; y0 = cym - Ah / 2; y1 = cym + Ah / 2; const Y0 = y0 - tbH;
+  { const tx = x1 - TW - H * 3, ty = y1 - H * 14;
+    text("SCHEDULE", "POLE SCHEDULE (LINE CHART)", tx, ty + rh, H * 1.1, 0, 0);
+    const cols = [["LOC", 0], ["CH (M)", 4], ["SPAN", 10], ["DEV", 15], ["SUPPORT", 19], ["POLE", 27], ["REMARK", 42]].concat(gps ? [["LAT", 58], ["LONG", 67]] : []);
+    for (let b = 0; b < blocks; b++) { const bx = tx + b * colW * H; cols.forEach(c => text("SCHEDULE", c[0], bx + c[1] * H, ty - rh * 0.5, H * 0.75, 0, 0)); line("SCHEDULE", bx, ty - rh * 0.9, bx + (colW - 3) * H, ty - rh * 0.9);
+      G.poles.slice(b * RPB, (b + 1) * RPB).forEach((pl, r) => { const i = b * RPB + r, sp = G.spans.find(x => x.i === i - 1), y = ty - rh * (r + 1.6);
+        const val = [pl.no, Math.round(pl.ch), sp ? Math.round(sp.len) : "-", pl.dev != null ? Math.round(pl.dev) : "", TS[pl.t], pl.t === "EX" ? "EXISTING" : LSN[v][pl.p], remarks(G, i).slice(0, 34)];
+        if (gps) val.push(pl.lat.toFixed(6), pl.lon.toFixed(6)); val.forEach((t, k) => text("SCHEDULE", t, bx + cols[k][1] * H, y, H * 0.65, 0, 0)); }); }
+    let yb = ty - rh * (Math.min(rows, RPB) + 2.6);
+    text("LEGEND", "KEY (LEGEND)", tx, yb, H * 1.1, 0, 0); yb -= rh * 1.2;
+    LG.forEach(g => { const y = yb - rh * 0.4, x = tx + H * 3.5;
+      if (g[0] === "oh") line("ROUTE", x - H * 2.2, y, x + H * 2.2, y); else if (g[0] === "ug") dbl({x: x - H * 2.2, y}, {x: x + H * 2.2, y}, H * 0.3);
+      else if (g[0] === "stay") stay(x - H * 1.5, y, 0); else if (g[0] === "x") { line("CROSSING", x - H * 2.2, y + H * 0.5, x + H * 2.2, y + H * 0.5); line("CROSSING", x - H * 2.2, y - H * 0.5, x + H * 2.2, y - H * 0.5); }
+      else sym(g[0], x, y, H * 0.55);
+      text("LEGEND", g[1], tx + H * 8, y - H * 0.35, H * 0.72, 0, 0); yb -= rh * 1.7; });
+    yb -= rh * 0.6; text("BOM", "MATERIAL / ESTIMATE SUMMARY", tx, yb, H * 1.1, 0, 0); yb -= rh;
+    B.forEach((r, i) => { text("BOM", (i + 1) + ". " + r[0], tx, yb, H * 0.7, 0, 0); text("BOM", r[1], tx + H * 50, yb, H * 0.7, 0, 0); yb -= rh * 0.85; }); }
+  [[x0, Y0, x1, Y0], [x1, Y0, x1, y1], [x1, y1, x0, y1], [x0, y1, x0, Y0], [x0, y0, x1, y0]].forEach(w => line("BORDER", ...w));
+  const nX = x1 - H * 6, nY = y1 - H * 8; line("TEXT", nX, nY - H * 3, nX, nY + H * 3); line("TEXT", nX, nY + H * 3, nX - H, nY + H * 1.2); line("TEXT", nX, nY + H * 3, nX + H, nY + H * 1.2); text("TEXT", "N", nX, nY + H * 4.5, H * 1.4);
+  const tl = (s, k, hh = H) => text("TEXT", s, x0 + H * 2, y0 - H * 2 - k * H * 1.8, hh, 0, 0);
+  tl("MADHYANCHAL VIDYUT VITRAN NIGAM LTD.", 0, H * 1.3); tl((M.div || "") + (M.sdiv ? " / " + M.sdiv : ""), 1.2, H * 0.8);
+  tl(`${KV} LINE CHART / ROUTE SURVEY SKETCH` + (M.mode === "gps" ? " (FROM GPS POINTS - APPROX. TO SCALE)" : " (NOT TO SCALE)"), 2.2, H * 1.1);
+  tl("WORK: " + (M.work || autoWork(S, G)).slice(0, 150), 3.4, H * 0.8); tl("VILLAGE: " + (M.village || "") + "   FEEDER: " + (M.feeder || "") + "   DISTT: " + (M.dist || ""), 4.4, H * 0.8); tl("SURVEY DATE: " + (M.date || ""), 5.4, H * 0.8);
+  ["E.E.", "A.E. / S.D.O.", "J.E."].forEach((s, k) => text("TEXT", s, x0 + Wd * (0.55 + k * 0.15), Y0 + H * 2, H));
+  if (R) R.frame = {H};
+  const layers = Object.entries(LAY).map(([n, c]) => `0\nLAYER\n2\n${n}\n70\n0\n62\n${c}\n6\n${n === "UG_CABLE" ? "DASHED" : "CONTINUOUS"}`).join("\n");
+  return ["0\nSECTION\n2\nHEADER\n9\n$ACADVER\n1\nAC1009\n0\nENDSEC",
+    "0\nSECTION\n2\nTABLES\n0\nTABLE\n2\nLTYPE\n70\n2\n0\nLTYPE\n2\nCONTINUOUS\n70\n0\n3\nSolid line\n72\n65\n73\n0\n40\n0.0\n0\nLTYPE\n2\nDASHED\n70\n0\n3\nDashed __ __ __\n72\n65\n73\n2\n40\n" + f(H * 1.5) + "\n49\n" + f(H) + "\n49\n" + f(-H * 0.5) + "\n0\nENDTAB",
+    `0\nTABLE\n2\nLAYER\n70\n${Object.keys(LAY).length}\n${layers}\n0\nENDTAB\n0\nENDSEC`, "0\nSECTION\n2\nENTITIES", E.join("\n"), "0\nENDSEC\n0\nEOF"].join("\n") + "\n";
+}
+/* DXF ke material summary ki lines */
+function dxfSummary(S, G, A, X) { const v = S.v, out = [];
+  const cnt = {}; G.poles.forEach(p => { if (p.t === "EX") return; const k = TS[p.t] + " ON " + LSN[v][p.p]; cnt[k] = (cnt[k] || 0) + 1; });
+  out.push([`ROUTE LENGTH (OH ${r2(G.oh / 1000)} KM + UG ${r2((G.ugm + G.xug.reduce((s, x) => s + x.len, 0)) / 1000)} KM)`, r2((G.oh + G.ugm) / 1000) + " KM"]);
+  for (const k in cnt) out.push([k.toUpperCase(), cnt[k] + " NO."]);
+  A.rows.filter(r => r.k !== "S" || r.guard).forEach(r => out.push([r.n.replace(/^Cost of /, "").slice(0, 70).toUpperCase(), r2(r.q) + " " + r.u.toUpperCase()]));
+  out.push(["ESTIMATE COST (SAY)", "RS. " + X.ESAY]); out.push(["GRAND TOTAL (ABSTRACT)", "RS. " + X.GT]);
+  return out; }
+
+/* ===== Line chart PDF (PRATIK 9-Dec-2026): sheet 1 = poori drawing (DXF jaisi, vector, zoom par saaf), aage ki sheets = pura pole schedule, legend, material summary padhne layak size me. Paper A4/A3/A2 landscape. ===== */
+const PAPER = {A4: [841.89, 595.28], A3: [1190.55, 841.89], A2: [1683.78, 1190.55]};
+const HW = {F1: "278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584",
+  F2: "278,333,474,556,556,889,722,238,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,333,333,584,584,584,611,975,722,722,722,722,667,611,778,722,278,556,722,611,833,722,778,667,778,722,667,611,722,667,944,667,667,611,333,278,333,584,556,333,556,611,556,611,556,333,611,611,278,278,556,278,889,611,611,611,611,389,556,333,611,556,778,556,556,500,389,280,389,584"};
+for (const k in HW) HW[k] = HW[k].split(",").map(Number);
+const pdfTxt = s => String(s ?? "").replace(/[^\x20-\x7E°]/g, "").replace(/\s+/g, " ").trim();
+const tw = (s, sz, f = "F1") => { let w = 0; for (const ch of s) { const c = ch.charCodeAt(0); w += c === 176 ? 400 : (HW[f][c - 32] || 556); } return w * sz / 1000; };
+function makePDF(S, G, B, paper = "A3") {
+  const [PW, PH] = PAPER[paper] || PAPER.A3, v = S.v, M = S.meta, KV = v + " KV", K = PW / PAPER.A4[0], gps = !!G.o, pages = [];
+  const n = x => (Math.round(x * 100) / 100).toString(), esc = s => s.replace(/[\\()]/g, "\\$&").replace(/°/g, "\\260");
+  const rgb = c => c.map(n).join(" ");
+  const COLR = {ROUTE: [0.82, 0.07, 0.07], UG_CABLE: [0.68, 0.05, 0.58], POLE_NO: [0.72, 0, 0], SPAN: [0.33, 0.33, 0.33], STAY: [0.72, 0.55, 0], CROSSING: [0.88, 0.42, 0], LANDMARK: [0, 0.5, 0.1]};
+  const LW = {ROUTE: 1.3, UG_CABLE: 0.8, BORDER: 1.1, STAY: 0.6, CROSSING: 0.8};
+  const col = l => COLR[l] || [0, 0, 0];
+  // ---- low level page writer ----
+  const page = () => { const o = []; pages.push(o); return {
+    o, line(x1, y1, x2, y2, w = 0.5, c = [0, 0, 0], dash) { o.push(`${rgb(c)} RG ${n(w)} w ${dash ? `[${dash.map(n).join(" ")}] 0 d` : "[] 0 d"} ${n(x1)} ${n(y1)} m ${n(x2)} ${n(y2)} l S`); },
+    rect(x, y, w, h, lw = 0.5, c = [0, 0, 0], fill) { o.push(fill ? `${rgb(fill)} rg ${n(x)} ${n(y)} ${n(w)} ${n(h)} re f` : `${rgb(c)} RG ${n(lw)} w [] 0 d ${n(x)} ${n(y)} ${n(w)} ${n(h)} re S`); },
+    circle(x, y, r, lw, c, fill) { const k = 0.5523 * r; o.push(`${rgb(c)} ${fill ? "rg" : "RG " + n(lw) + " w [] 0 d"} ${n(x + r)} ${n(y)} m ${n(x + r)} ${n(y + k)} ${n(x + k)} ${n(y + r)} ${n(x)} ${n(y + r)} c ${n(x - k)} ${n(y + r)} ${n(x - r)} ${n(y + k)} ${n(x - r)} ${n(y)} c ${n(x - r)} ${n(y - k)} ${n(x - k)} ${n(y - r)} ${n(x)} ${n(y - r)} c ${n(x + k)} ${n(y - r)} ${n(x + r)} ${n(y - k)} ${n(x + r)} ${n(y)} c ${fill ? "f" : "S"}`); },
+    poly(pts, c) { o.push(`${rgb(c)} rg ` + pts.map((p, i) => `${n(p[0])} ${n(p[1])} ${i ? "l" : "m"}`).join(" ") + " h f"); },
+    text(s, x, y, sz, {f = "F1", c = [0, 0, 0], rot = 0, al = "l"} = {}) { s = pdfTxt(s); if (!s) return; const w = tw(s, sz, f), a = rot * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a);
+      const dx = al === "c" ? -w / 2 : al === "r" ? -w : 0; x += dx * ca; y += dx * sa;
+      o.push(`BT /${f} ${n(sz)} Tf ${rgb(c)} rg ${n(ca)} ${n(sa)} ${n(-sa)} ${n(ca)} ${n(x)} ${n(y)} Tm (${esc(s)}) Tj ET`); }}; };
+  // ---- common bits ----
+  const fs = 8 * K ** 0.35, lh = fs * 1.28, mg = 22 * K;
+  const wrap = (s, w, sz = fs, f = "F1") => { s = pdfTxt(s); if (!s) return [""]; const out = []; let cur = "";
+    for (const wd of s.split(" ")) { const t = cur ? cur + " " + wd : wd; if (tw(t, sz, f) <= w - 6 || !cur) cur = t; else { out.push(cur); cur = wd; } } out.push(cur); return out; };
+  const sy = (pg, t, x, yy, r) => { const o = r * 1.2, P = t === "TP" ? [[0, o], [-o, -o * 0.6], [o, -o * 0.6]] : t === "FP" ? [[-o, -o], [o, -o], [o, o], [-o, o]] : t === "SP" ? [[0, 0]] : [[-o, 0], [o, 0]];
+    P.forEach(([a, b]) => pg.circle(x + a, yy + b, t === "SP" ? r : r * 0.7, 0, [0, 0, 0], 1)); if (t === "CE") pg.rect(x - r * 2.4, yy - r * 2.4, r * 4.8, r * 4.8, 0.6, COLR.UG_CABLE); };
+  const LG = [["oh", `Proposed ${KV} line (overhead), red`], ...(G.ug.length || G.xug.length ? [["ug", `Proposed ${KV} ${cabTxt(S.cfg.ugCable)} UG cable (dashed), magenta`]] : []),
+    ["SP", "SP: single pole support"], ["DP", "DP / END-DP: double pole (section / end)"], ["TP", "TP: tri pole (turn)"], ["FP", "4P: four pole (sharp turn / tapping)"],
+    ...(G.poles.some(p => p.t === "CE") ? [["CE", "CE-DP: cable exposure (riser) double pole"]] : []), ["stay", "Stay, yellow"], ["x", "Crossing, orange"], ["no", "Red number = location (pole) no., grey = span (m)"]];
+  const legend = (gp, x, y, w, need) => { LG.forEach(([k, t]) => { const ls = wrap(t, w - 44); need && need(ls.length * lh + lh * 0.6); y = need ? curY() : y; const pg = gp(); y -= lh * 1.4; const cx = x + 18, cy = y + fs * 0.3;
+    if (k === "oh") pg.line(cx - 14, cy, cx + 14, cy, 1.3, COLR.ROUTE); else if (k === "ug") pg.line(cx - 14, cy, cx + 14, cy, 1, COLR.UG_CABLE, [4, 2]);
+    else if (k === "stay") { pg.line(cx - 10, cy, cx + 10, cy, 0.8, COLR.STAY); pg.line(cx + 10, cy - 4, cx + 10, cy + 4, 0.8, COLR.STAY); }
+    else if (k === "x") { pg.line(cx - 14, cy + 2.5, cx + 14, cy + 2.5, 0.9, COLR.CROSSING); pg.line(cx - 14, cy - 2.5, cx + 14, cy - 2.5, 0.9, COLR.CROSSING); }
+    else if (k === "no") { pg.text("12", cx - 13, y, fs, {f: "F2", c: COLR.POLE_NO}); pg.text("50 M", cx + 1, y, fs * 0.85, {c: COLR.SPAN}); }
+    else sy(pg, k, cx, cy, 2.6);
+    ls.forEach((t, j) => pg.text(t, x + 40, y - j * lh, fs)); y -= (ls.length - 1) * lh; need && setY(y); }); return y; };
+  let curY, setY;
+  const cnt = {}; G.poles.forEach(p => { if (p.t === "EX") return; const k = TS[p.t] + " on " + LSN[v][p.p]; cnt[k] = (cnt[k] || 0) + 1; });
+  // ---- sheet 1: route drawing (DXF geometry, bada), legend, title block ----
+  const R = []; makeDXF(S, G, B, R); const RT = R.slice(0, R.routeEnd); let bx0 = 1e18, bx1 = -1e18, by0 = 1e18, by1 = -1e18;
+  const ext = (x, y) => { bx0 = Math.min(bx0, x); bx1 = Math.max(bx1, x); by0 = Math.min(by0, y); by1 = Math.max(by1, y); };
+  RT.forEach(e => { if (e.k === "l") { ext(e.p[0], e.p[1]); ext(e.p[2], e.p[3]); } else if (e.k === "c") { ext(e.x - e.r, e.y - e.r); ext(e.x + e.r, e.y + e.r); } else if (e.k === "s") e.p.forEach(q => ext(q[0], q[1]));
+    else { const w = tw(pdfTxt(e.s), e.h, "F2"), a = e.rot * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a), xa = e.al ? e.x - w / 2 * ca : e.x, ya = e.al ? e.y - w / 2 * sa : e.y; ext(xa, ya); ext(xa + w * ca, ya + w * sa); ext(e.x, e.y + e.h); ext(e.x, e.y - e.h); } });
+  const p1 = page(), tbH = lh * 7.2, pw = Math.max(PW * 0.23, 175), dx0 = mg + 6, dx1 = PW - mg - pw - 6, dy0 = mg + tbH + 6, dy1 = PH - mg - 6;
+  const sc = Math.min((dx1 - dx0 - 40) / Math.max(bx1 - bx0, 1), (dy1 - dy0 - 30) / Math.max(by1 - by0, 1)), ox = (dx0 + dx1) / 2 - (bx0 + bx1) / 2 * sc, oy = (dy0 + dy1) / 2 - (by0 + by1) / 2 * sc;
+  const X = x => ox + x * sc, Y = y => oy + y * sc, wk = K ** 0.5, RH = R.frame.H;
+  RT.forEach(e => { const c = col(e.l);
+    if (e.k === "l") p1.line(X(e.p[0]), Y(e.p[1]), X(e.p[2]), Y(e.p[3]), (LW[e.l] || 0.45) * wk, c, e.dash ? [RH * 1.5 * sc, RH * 0.6 * sc] : null);
+    else if (e.k === "c") p1.circle(X(e.x), Y(e.y), e.r * sc, 0.45 * wk, c);
+    else if (e.k === "s") p1.poly(e.p.map(q => [X(q[0]), Y(q[1])]), c);
+    else if (e.k === "t") { const sz = e.h * sc, f = e.l === "POLE_NO" || e.h >= RH ? "F2" : "F1";
+      if (e.al) { const a = e.rot * Math.PI / 180, d = sz * 0.36; p1.text(e.s, X(e.x) + d * Math.sin(a), Y(e.y) - d * Math.cos(a), sz, {f, c, rot: e.rot, al: "c"}); }
+      else p1.text(e.s, X(e.x), Y(e.y), sz, {f, c, rot: e.rot}); } });
+  p1.rect(mg, mg, PW - 2 * mg, PH - 2 * mg, 1.2); p1.line(mg, mg + tbH, PW - mg, mg + tbH, 1); p1.line(PW - mg - pw, mg + tbH, PW - mg - pw, PH - mg, 0.8);
+  { const nx = dx1 - 16, ny = dy1 - 34; p1.poly([[nx, ny + 22], [nx - 7, ny - 2], [nx, ny + 4]], [0, 0, 0]); p1.line(nx, ny + 22, nx + 7, ny - 2, 0.8); p1.line(nx + 7, ny - 2, nx, ny + 4, 0.8); p1.text("N", nx, ny + 27, fs * 1.4, {f: "F2", al: "c"}); }
+  p1.text(M.mode === "gps" ? "Drawing GPS points se, lagbhag scale par (approx. to scale)" : "Sketch, NOT TO SCALE", dx0 + 2, dy0 + 4, fs * 0.9, {c: [0.35, 0.35, 0.35]});
+  { const x = PW - mg - pw + 10, w = pw - 20; let y = PH - mg - lh * 1.4;
+    p1.text("KEY (LEGEND)", x, y, fs * 1.2, {f: "F2"}); y = legend(() => p1, x, y - lh * 0.3, w) - lh * 1.2;
+    p1.text("AT A GLANCE", x, y - lh * 0.6, fs * 1.2, {f: "F2"}); y -= lh * 1.2;
+    const ln = (a, b, f) => { const ls = wrap(a, w - 46); ls.forEach((t, j) => { y -= lh; p1.text(t, x, y, fs, {f}); if (!j && b != null) p1.text(b, x + w, y, fs, {f, al: "r"}); }); };
+    ln(`Route length (OH ${r2(G.oh / 1000)} + UG ${r2((G.ugm + G.xug.reduce((s, q) => s + q.len, 0)) / 1000)} km)`, r2((G.oh + G.ugm) / 1000) + " km", "F2");
+    ln("Max span", S.cfg.span + " m");
+    for (const k in cnt) ln(k, cnt[k]); ln("Total supports", G.poles.filter(p => p.t !== "EX").length, "F2");
+    const nx = G.P.filter(q => noPole(q.tag) && q.tag !== "LM").length; if (nx) ln("Crossings", nx); ln("Guarding spans", G.guard);
+    ln("Estimate (say)", (B.find(r => /ESTIMATE COST/.test(r[0])) || ["", ""])[1].replace(/\d{4,}/, d => d.slice(0, -3).replace(/\B(?=(\d{2})+(?!\d))/g, ",") + "," + d.slice(-3)));
+    y -= lh * 0.8; wrap("Pole-wise poori details (chainage, span, mod, pole, remarks), legend aur material summary: Sheet 2 se aage.", w, fs * 0.9).forEach(t => { y -= lh; p1.text(t, x, y, fs * 0.9, {c: [0.35, 0.35, 0.35]}); }); }
+  { const sw = (PW - 2 * mg) * 0.36, tx = mg + 10, sx = PW - mg - sw; let y = mg + tbH - lh * 1.5;
+    p1.text("MADHYANCHAL VIDYUT VITRAN NIGAM LTD.", tx, y, fs * 1.5, {f: "F2"}); p1.text((M.div || "") + (M.sdiv ? " / " + M.sdiv : ""), tx + tw("MADHYANCHAL VIDYUT VITRAN NIGAM LTD.", fs * 1.5, "F2") + 14, y, fs);
+    y -= lh * 1.35; p1.text(`${KV} LINE CHART / ROUTE SURVEY SKETCH: ${M.name || ""}` + (M.mode === "gps" ? " (from GPS, approx. to scale)" : " (not to scale)"), tx, y, fs * 1.2, {f: "F2", c: COLR.ROUTE});
+    wrap("WORK: " + (M.work || autoWork(S, G)), sx - tx - 20).slice(0, 2).forEach(t => { y -= lh; p1.text(t, tx, y, fs); });
+    y -= lh; p1.text(`FROM: ${M.from || ""}   TO: ${M.to || ""}`, tx, y, fs);
+    y -= lh; p1.text(`VILLAGE: ${M.village || ""}   FEEDER: ${M.feeder || ""}   DISTT: ${M.dist || ""}   SURVEY DATE: ${M.date || ""}`, tx, y, fs);
+    p1.line(sx, mg, sx, mg + tbH, 0.8); ["J.E.", "A.E. / S.D.O.", "E.E."].forEach((t, k) => { const x = sx + sw * k / 3; if (k) p1.line(x, mg, x, mg + tbH, 0.5); p1.text(t, x + sw / 6, mg + lh * 0.9, fs * 1.1, {f: "F2", al: "c"}); }); }
+  // ---- sheet 2+: pole schedule + summary, readable ----
+  const top = PH - mg, bot = mg + 30 * K, L = mg + 6, Rt = PW - mg - 6;
+  const cols = [["Loc.", 28], ["Chainage (m)", 62], ["Span (m)", 42], ["Dev. (°)", 38], ["Support", 48], ["Pole", 112]].concat(gps ? [["Latitude", 58], ["Longitude", 58]] : []).map(([t, w]) => [t, w * K ** 0.35]);
+  const remW = Rt - L - cols.reduce((s, c) => s + c[1], 0); cols.push(["Remarks", remW]);
+  let pg, y; const heads = [];
+  const newPage = title => { pg = page(); heads.push(pg); pg.rect(mg, mg, PW - 2 * mg, PH - 2 * mg, 1.1);
+    pg.text("MADHYANCHAL VIDYUT VITRAN NIGAM LTD.", L + 4, top - fs * 2, fs * 1.5, {f: "F2"});
+    pg.text(`${KV} LINE CHART: ${M.name || ""}`, L + 4, top - fs * 3.8, fs * 1.25, {f: "F2", c: COLR.ROUTE});
+    pg.text((M.div || "") + (M.sdiv ? " / " + M.sdiv : ""), Rt - 4, top - fs * 2, fs, {al: "r"});
+    pg.text(title, Rt - 4, top - fs * 3.8, fs * 1.1, {f: "F2", al: "r"});
+    pg.line(mg, top - fs * 5, PW - mg, top - fs * 5, 0.8);
+    ["E.E.", "A.E. / S.D.O.", "J.E."].forEach((s, k) => pg.text(s, mg + (PW - 2 * mg) * (0.5 + k * 0.17), mg + 10 * K, fs * 1.1, {f: "F2"}));
+    y = top - fs * 6.4; };
+  const tHead = () => { const h = lh + 6; let x = L; pg.rect(L, y - h, Rt - L, h, 0, null, [0.9, 0.9, 0.88]);
+    cols.forEach(([t, w]) => { pg.text(t, x + 3, y - h + 5, fs, {f: "F2"}); x += w; }); pg.rect(L, y - h, Rt - L, h, 0.6); y -= h; };
+  newPage("POLE SCHEDULE (SPAN-WISE)"); tHead();
+  G.poles.forEach((p, i) => { const sp = G.spans.find(x => x.i === i - 1);
+    const vals = [p.no, Math.round(p.ch), sp ? r2(sp.len) : "-", p.dev != null ? Math.round(p.dev) : "", TS[p.t], p.t === "EX" ? "Existing" : LSN[v][p.p]].concat(gps ? [p.lat.toFixed(6), p.lon.toFixed(6)] : [], [remarks(G, i)]);
+    const cells = vals.map((t, k) => wrap(t, cols[k][1])), nl = Math.max(...cells.map(c => c.length)), h = nl * lh + 4;
+    if (y - h < bot) { newPage("POLE SCHEDULE (CONTD.)"); tHead(); }
+    if (p.t !== "SP") pg.rect(L, y - h, Rt - L, h, 0, null, p.t === "CE" ? [0.98, 0.92, 0.97] : [0.97, 0.97, 0.95]);
+    let x = L; cells.forEach((ls, k) => { ls.forEach((t, j) => pg.text(t, x + 3, y - lh * (j + 1) + 1, fs, {f: k === 4 && p.t !== "SP" ? "F2" : "F1"})); if (k) pg.line(x, y, x, y - h, 0.3, [0.6, 0.6, 0.6]); x += cols[k][1]; });
+    pg.line(L, y - h, Rt, y - h, 0.3, [0.6, 0.6, 0.6]); y -= h; });
+  pg.rect(L, y, Rt - L, 0, 0.6);
+  // summary, legend, material
+  const need = h => { if (y - h < bot) newPage("SUMMARY / LEGEND / MATERIAL"); };
+  const head = t => { need(lh * 4); y -= lh * 1.6; pg.text(t, L + 2, y, fs * 1.2, {f: "F2"}); y -= lh * 0.6; pg.line(L, y, L + 220 * K ** 0.35, y, 0.8); y -= lh * 0.4; };
+  const row = (a, b, f) => { const ls = wrap(a, (Rt - L) * 0.62); need(ls.length * lh + 2); ls.forEach((t, j) => { y -= lh; pg.text(t, L + 4, y, fs, {f}); if (!j && b != null) pg.text(b, L + (Rt - L) * 0.66, y, fs, {f}); }); y -= 2; };
+  head("SUMMARY");
+  row(`Route: OH ${r2(G.oh / 1000)} km, UG ${r2(G.ugm / 1000)} km, total ${r2(G.total / 1000)} km. Max span ${S.cfg.span} m. Deviation = angle between back and ahead spans.`);
+  for (const k in cnt) row(k, cnt[k] + " No.");
+  row("Total supports", G.poles.filter(p => p.t !== "EX").length + " No.", "F2");
+  G.ug.forEach((u, i) => row(`UG section ${i + 1}: chainage ${Math.round(u.a)} to ${Math.round(u.b)} m (${u.m === "H" ? "HDD" : "trench"})`, Math.round(u.b - u.a) + " m"));
+  G.xug.forEach(x => row(`${TAGN[x.tag]} at CH ${Math.round(x.ch)} m: UG cable by HDD`, x.len + " m"));
+  G.P.forEach(q => { if (noPole(q.tag) && q.tag !== "LM") row(`${TAGN[q.tag]}${q.nm ? " - " + q.nm : ""} at CH ${Math.round(q.ch)} m`, XK[q.tag] && xUG(S.cfg, q.tag) ? "UG cable by HDD" : "Guarding"); });
+  row("Guarding spans", String(G.guard));
+  head("KEY (LEGEND)");
+  curY = () => y; setY = q => y = q; legend(() => pg, L + 4, y, Rt - L, need); y = curY();
+  head("MATERIAL / ESTIMATE SUMMARY");
+  B.forEach((r, i) => row((i + 1) + ". " + r[0], r[1], i >= B.length - 2 ? "F2" : "F1"));
+  y -= lh; row("WORK: " + (M.work || autoWork(S, G)));
+  // sheet numbers + paper note on every page
+  const N = pages.length;
+  pages.forEach((o, i) => { const w = `Sheet ${i + 1} of ${N}  |  ${paper} landscape  |  ${KV} line chart${M.name ? ": " + M.name : ""}`;
+    o.push(`BT /F1 ${n(6.5 * K ** 0.4)} Tf 0.35 0.35 0.35 rg 1 0 0 1 ${n(PW - mg - tw(pdfTxt(w), 6.5 * K ** 0.4))} ${n(mg * 0.4)} Tm (${esc(pdfTxt(w))}) Tj ET`); });
+  // ---- assemble PDF ----
+  const obj = [], add = s => (obj.push(s), obj.length), pids = [];
+  add("<< /Type /Catalog /Pages 2 0 R >>"); add(null);
+  add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>"); add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>");
+  pages.forEach(o => { const c = o.join("\n"), cid = add(`<< /Length ${c.length} >>\nstream\n${c}\nendstream`);
+    pids.push(add(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${n(PW)} ${n(PH)}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${cid} 0 R >>`)); });
+  obj[1] = `<< /Type /Pages /Kids [${pids.map(i => i + " 0 R").join(" ")}] /Count ${pids.length} >>`;
+  const info = add(`<< /Title (${esc(pdfTxt(`${KV} Line Chart ${M.name || ""}`))}) /Creator (Line Survey Estimate) >>`);
+  let out = "%PDF-1.4\n%\xE2\xE3\xCF\xD3\n"; const off = [];
+  obj.forEach((s, i) => { off.push(out.length); out += `${i + 1} 0 obj\n${s}\nendobj\n`; });
+  const xr = out.length; out += `xref\n0 ${obj.length + 1}\n0000000000 65535 f \n` + off.map(o => String(o).padStart(10, "0") + " 00000 n \n").join("");
+  out += `trailer\n<< /Size ${obj.length + 1} /Root 1 0 R /Info ${info} 0 R >>\nstartxref\n${xr}\n%%EOF\n`;
+  const u = new Uint8Array(out.length); for (let i = 0; i < out.length; i++) u[i] = out.charCodeAt(i) & 255; return u; }
+
+if (typeof module !== "undefined") module.exports = {D, freshState, trackRoute, GMODE, lineGen, assemble, buildSheets, makeDXF, makePDF, dxfSummary, LDEF, CABLES, PTS, setOV: o => OV = o};
+// ===== end core =====
+</script>
+<script>{
+const $ = id => document.getElementById(id), esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const inr = (x, d = 0) => { x = +x || 0; const neg = x < 0; x = Math.abs(x); let [i, f] = x.toFixed(d).split("."); let l3 = i.slice(-3), rest = i.slice(0, -3); if (rest) l3 = rest.replace(/\B(?=(\d{2})+(?!\d))/g, ",") + "," + l3; return (neg ? "-" : "") + l3 + (f ? "." + f : ""); };
+const qf = x => { x = +x || 0; return Number.isInteger(x) ? String(x) : String(r2(x)); };
+const toast = m => { const t = $("toast"); t.textContent = m; t.hidden = false; clearTimeout(toast.h); toast.h = setTimeout(() => t.hidden = true, 4000); };
+const ask = (t, yes, no) => { $("mText").textContent = t; $("modal").hidden = false; $("mYes").onclick = () => { $("modal").hidden = true; yes(); }; $("mNo").onclick = () => { $("modal").hidden = true; no && no(); }; };
+const KEY = "lineSurveyEst1";
+
+function sample() { const S = freshState("33"); S.sample = 1;
+  Object.assign(S.meta, {name: "Benduli - Veerpur", from: "132 KV S/S Benduli", to: "Proposed 33/11 KV S/S Veerpur", village: "Veerpur", dist: "Gonda", date: ""});
+  S.pts = [{k: "start", d: 0, nm: "132 KV S/S Benduli"}, {k: "pt", d: 600}, {k: "xr", d: 200, nm: "SH-30"}, {k: "pt", d: 400, turn: "L", ang: 30}, {k: "xrl", d: 350}, {k: "pt", d: 500, turn: "R", ang: 45},
+    {k: "ugs", d: 300, nm: "Bazaar"}, {k: "uge", d: 250}, {k: "xnh", d: 400, nm: "NH-27"}, {k: "pt", d: 300, turn: "L", ang: 75}, {k: "lm", d: 100, nm: "Primary school"}, {k: "end", d: 500, nm: "33/11 KV S/S Veerpur"}];
+  return S; }
+let S;
+try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) { S = null; }
+if (!S || !S.cfg || !Array.isArray(S.pts)) S = sample();
+S.meta = Object.assign({...META0}, S.meta); S.cfg = Object.assign({...LDEF[S.v]}, S.cfg); S.ovr = S.ovr || {}; S.extra = S.extra || []; OV = S.ov = S.ov || {};
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+let G, A, X, edit = -1, turn = "", ang = 30, shTab = "ab";
+
+/* ---------- point form ---------- */
+$("pk").innerHTML = Object.entries(PTS).map(([k, t]) => `<option value="${k}">${esc(t.n)}</option>`).join("");
+const setSeg = (id, v) => [...$(id).children].forEach(b => b.classList.toggle("on", b.dataset.v === String(v)));
+$("sTurn").onclick = e => { const b = e.target.closest("button"); if (!b) return; turn = b.dataset.v; setSeg("sTurn", turn); $("wA").hidden = !turn; };
+$("sAng").onclick = e => { const b = e.target.closest("button"); if (!b) return; ang = +b.dataset.v; $("pang").value = ""; setSeg("sAng", ang); };
+$("pang").oninput = () => { if ($("pang").value !== "") { ang = +$("pang").value; setSeg("sAng", "x"); } };
+function syncForm() { const k = $("pk").value, T = PTS[k], gps = S.meta.mode === "gps", first = edit === 0 || (edit < 0 && !S.pts.length);
+  $("wD").hidden = gps || first; $("wG").hidden = !gps; $("wT").hidden = gps || !T.turn || k === "end";
+  $("ptHint").textContent = T.x ? "Crossing par pole nahi lagta. Railway hamesha UG (HDD) se; NH aur nahar UG ya OH, Line rules me chuno. Baaki crossing par guarding." :
+    k === "lm" ? "Landmark sirf drawing me dikhta hai, pole nahi lagta." : k === "tap" ? "Tapping point par 4-pole structure lagega." :
+    k === "ugs" || k === "ugh" ? "Yahan se UG cable shuru: is point par CE-DP (cable riser) lagega. UG khatam wala point bhi jodo." : first ? "Pehla point: line yahan se shuru (END-DP lagega). Doori 0." : ""; }
+$("pk").onchange = syncForm;
+function resetForm() { edit = -1; $("pd").value = ""; $("pll").value = ""; $("pnm").value = ""; $("pang").value = ""; turn = ""; ang = 30; setSeg("sTurn", ""); setSeg("sAng", 30); $("wA").hidden = true;
+  $("pk").value = S.pts.length ? "pt" : "start"; $("bAdd").textContent = "Point jodo"; $("addT").textContent = "Point jodo"; $("bCancel").hidden = true; syncForm(); }
+$("bCancel").onclick = () => { resetForm(); render(); };
+$("bAdd").onclick = () => { const k = $("pk").value, gps = S.meta.mode === "gps", first = edit === 0 || (edit < 0 && !S.pts.length);
+  const p = {k, nm: $("pnm").value.trim()};
+  if (gps) { if (!parseLL($("pll").value)) return toast("Location sahi nahi. Jaise: 26.84671, 80.94620"); p.ll = $("pll").value.trim(); }
+  else { p.d = first ? 0 : +$("pd").value; if (!first && !(p.d > 0)) return toast("Pichhle point se doori metre me likho."); }
+  if (!gps && PTS[k].turn && turn) { p.turn = turn; p.ang = ang; if (!(ang > 0)) return toast("Mod ka degree likho."); }
+  if (S.trk) S.trk.ed = 1;
+  if (edit >= 0) { S.pts[edit] = p; toast("Point badal diya."); } else { S.pts.push(p); toast(PTS[k].n + " joda."); }
+  delete S.sample; S.ovr = {}; resetForm(); update(); };
+$("bGps").onclick = () => { if (!navigator.geolocation) return toast("Is browser me GPS nahi mil raha. Location paste karo.");
+  toast("GPS location li ja rahi hai… khule aasmaan me raho.");
+  navigator.geolocation.getCurrentPosition(pos => { const c = pos.coords; $("pll").value = c.latitude.toFixed(6) + ", " + c.longitude.toFixed(6); toast(`Location mil gayi (±${Math.round(c.accuracy)} m).` + (c.accuracy > 25 ? " Sateekta kam hai, thoda rukkar dobara lo." : "")); },
+    () => toast("GPS nahi mila. GitHub Pages wale link se kholo aur Location ki anumati do, ya location paste karo."), {enableHighAccuracy: true, timeout: 20000, maximumAge: 0}); };
+$("ptList").onclick = e => { const b = e.target.closest("button"); if (!b) return; const i = +b.dataset.i;
+  if (b.dataset.a === "del") return ask("Ye point hatana hai?", () => { S.pts.splice(i, 1); if (S.trk) S.trk.ed = 1; S.ovr = {}; resetForm(); update(); });
+  edit = i; const p = S.pts[i]; $("pk").value = p.k; $("pd").value = p.d || ""; $("pll").value = p.ll || ""; $("pnm").value = p.nm || ""; turn = p.turn || ""; ang = +p.ang || 30; setSeg("sTurn", turn); setSeg("sAng", ang); $("wA").hidden = !turn;
+  $("addT").textContent = "Point " + (i + 1) + " badlo"; $("bAdd").textContent = "Badlav save karo"; $("bCancel").hidden = false; syncForm(); render(); $("addT").scrollIntoView({behavior: "smooth", block: "start"}); };
+
+/* ---------- GPS route recording (PRATIK 8-Dec-2026) ---------- */
+let rec = null;                                   // {w: watch id, on: chal raha / pause, last: aakhri fix, wl: screen lock}
+const MKK = ["pt", "tap", "xr", "xnh", "xrl", "xc", "xht", "xlt", "ugs", "ugh", "uge", "lm"];
+$("gMk").innerHTML = MKK.map(k => `<option value="${k}">${esc(k === "pt" ? "Yahan pole zaroor (mod)" : PTS[k].n)}</option>`).join("");
+function fromTrack(live) { if (!S.trk) return; const r = trackRoute(S.trk, S.cfg); S.pts = r.pts; S.trk.info = r.info; S.trk.ed = 0; S.ovr = {}; delete S.sample; if (!live) resetForm(); update(live ? 1 : 0); }
+const wake = async () => { try { if (rec && rec.on && !rec.wl && navigator.wakeLock) { rec.wl = await navigator.wakeLock.request("screen"); rec.wl.addEventListener("release", () => { if (rec) rec.wl = null; }); } } catch (e) {} };
+const unwake = () => { try { rec && rec.wl && rec.wl.release(); } catch (e) {} if (rec) rec.wl = null; };
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") wake(); });
+function onFix(pos) { if (!rec || !rec.on) return; const c = pos.coords, t = pos.timestamp || Date.now(), P = S.trk.p, L = P[P.length - 1];
+  rec.last = {lat: c.latitude, lon: c.longitude, acc: c.accuracy, t}; rec.err = "";
+  const d = L ? Math.hypot((c.longitude - L[1]) * Math.cos(c.latitude * Math.PI / 180) * KX, (c.latitude - L[0]) * KY) : 99;
+  if (d >= 2) P.push([+c.latitude.toFixed(7), +c.longitude.toFixed(7), Math.round(c.accuracy), t]);
+  if (Date.now() - (rec.up || 0) > 3000) { rec.up = Date.now(); fromTrack(1); } else { liveInfo(); drawSketch(); } }
+function onErr(e) { if (!rec) return; if (e && e.code === 1) { stopWatch(); toast("Location ki anumati nahi mili. Browser settings me Location 'Allow' karo, phir Start dabao."); render(); return; }
+  rec.err = "GPS signal nahi mil raha…"; liveInfo(); }
+function watch() { rec.w = navigator.geolocation.watchPosition(onFix, onErr, {enableHighAccuracy: true, maximumAge: 0, timeout: 30000}); }
+function stopWatch() { if (!rec) return; if (rec.w != null) navigator.geolocation.clearWatch(rec.w); unwake(); rec = null; }
+function startRec(fresh) { if (fresh) S.trk = {p: [], m: [], t0: Date.now()};
+  S.meta.mode = "gps"; S.trk.done = 0; rec = {on: 1, up: 0}; watch(); wake();
+  toast("Recording shuru. Screen on rakho, app band mat karo. Mod/crossing par 'Yahan mark karo' dabao."); fromTrack(); }
+$("gStart").onclick = () => { if (!navigator.geolocation) return toast("Is browser me GPS nahi mil raha. GitHub Pages wale link se kholo.");
+  if (rec) { if (!rec.on) { rec.on = 1; watch(); wake(); toast("Recording phir chalu."); liveInfo(); } return; }
+  if (S.trk && !S.trk.done && S.trk.p.length) return ask("Pichhli recording adhuri hai. Usi ko aage badhayein? (Nahi = nayi recording)", () => startRec(false), () => startRec(true));
+  if (S.pts.length && !S.sample) return ask("Nayi GPS recording shuru karein? Abhi ke darj points hat jayenge (pehle 'Survey save' se backup le sakte ho).", () => startRec(true));
+  startRec(true); };
+$("gPause").onclick = () => { if (!rec || !rec.on) return; rec.on = 0; if (rec.w != null) navigator.geolocation.clearWatch(rec.w); rec.w = null; unwake(); toast("Recording ruki. Aage chalne par '▶ Aage chalo' dabao."); fromTrack(1); };
+$("gStop").onclick = () => { if (!rec) return; stopWatch(); S.trk.done = 1; fromTrack(); const i = S.trk.info || {};
+  toast(`Recording band: ${r2((i.len || 0) / 1000)} km, ${i.sharp || 0} sharp mod, ${G.poles.length} pole.`); };
+$("gMkB").onclick = () => { const L = rec && rec.last; if (!L || Date.now() - L.t > 20000) return toast("Abhi GPS location nahi mili, thoda ruko.");
+  const k = $("gMk").value; S.trk.p.push([+L.lat.toFixed(7), +L.lon.toFixed(7), Math.round(L.acc), Date.now()]); S.trk.m.push({i: S.trk.p.length - 1, k, nm: $("gMkN").value.trim()});
+  $("gMkN").value = ""; toast((k === "pt" ? "Pole point" : PTS[k].n) + " mark hua."); fromTrack(1); };
+$("gMode").onclick = e => { const b = e.target.closest("button"); if (!b) return; S.cfg.gMode = b.dataset.v; S.cfg.gTol = GMODE[b.dataset.v].tol; gChanged(); };
+[["gSpan", "span"], ["gTurn", "gTurn"], ["gTol", "gTol"]].forEach(([id, k]) => $(id).addEventListener("change", () => { const v = +$(id).value; if (!(v > 0)) return toast("Sahi number likho."); S.cfg[k] = v; gChanged(); }));
+function gChanged() { if (S.trk && !S.trk.ed) fromTrack(!!rec); else update(); }
+$("gRe").onclick = () => { if (!S.trk) return; const go = () => { fromTrack(); toast("Track se points dobara bane."); }; S.trk.ed ? ask("Haath se kiye badlav hat jayenge. Track se points dobara banayein?", go) : go(); };
+$("gClr").onclick = () => ask("GPS track hatayein? Darj points aur estimate waise hi rahenge.", () => { delete S.trk; update(); });
+$("gFile").onchange = async e => { const f = e.target.files[0]; e.target.value = ""; if (!f) return; if (rec) return toast("Pehle recording Stop karo.");
+  try { const doc = new DOMParser().parseFromString(await f.text(), "application/xml"), tag = n => [...doc.getElementsByTagName(n)]; let p = [];
+    const tp = tag("trkpt").length ? tag("trkpt") : tag("rtept");
+    tp.forEach(n => { const tm = n.getElementsByTagName("time")[0]; p.push([+n.getAttribute("lat"), +n.getAttribute("lon"), 0, tm ? Date.parse(tm.textContent) || 0 : 0]); });
+    if (!p.length && tag("gx:coord").length) tag("gx:coord").forEach(n => { const [lo, la] = n.textContent.trim().split(/\s+/).map(Number); p.push([la, lo, 0, 0]); });
+    if (!p.length) tag("coordinates").forEach(n => n.textContent.trim().split(/\s+/).forEach(s => { const [lo, la] = s.split(",").map(Number); p.push([la, lo, 0, 0]); }));
+    p = p.filter(q => isFinite(q[0]) && isFinite(q[1]) && Math.abs(q[0]) <= 90 && Math.abs(q[1]) <= 180 && (q[0] || q[1]));
+    if (p.length < 2) throw 0;
+    const go = () => { S.meta.mode = "gps"; S.trk = {p, m: [], t0: 0, done: 1, src: f.name}; fromTrack(); toast(`${f.name}: ${p.length} GPS point se route bana.`); };
+    S.pts.length && !S.sample ? ask("Track file se naya route banayein? Abhi ke points hat jayenge.", go) : go(); }
+  catch (er) { toast("Is file me GPS track nahi mila. GPX ya KML file do."); } };
+function liveInfo() { const T = S.trk, el = $("gLive"), L = rec && rec.last;
+  setSeg("gMode", S.cfg.gMode || "bike");
+  [["gSpan", "span"], ["gTurn", "gTurn"], ["gTol", "gTol"]].forEach(([id, k]) => { if (document.activeElement !== $(id)) $(id).value = S.cfg[k] ?? ""; });
+  $("gStart").textContent = rec && !rec.on ? "▶ Aage chalo" : "▶ Start"; $("gStart").disabled = !!(rec && rec.on);
+  $("gPause").disabled = !(rec && rec.on); $("gStop").disabled = !rec; $("gMarkW").hidden = !rec;
+  $("gRe").hidden = $("gClr").hidden = !T || !!rec;
+  if (!T) { el.innerHTML = ""; $("gInfo").textContent = ""; return; }
+  const i = T.info || {}, g = GMODE[S.cfg.gMode] || GMODE.bike;
+  el.innerHTML = (rec ? (rec.on ? '<span><i class="rec"></i>Record ho raha hai</span>' : "<span>Ruka hua (Pause)</span>") : `<span>${T.src ? esc(T.src) : "Recording band"}</span>`) +
+    `<span>Doori<b>${r2((i.len || 0) / 1000)} km</b></span><span>Sharp mod<b>${i.sharp || 0}</b></span><span>Halka mod<b>${i.bend || 0}</b></span>` +
+    (L ? `<span>GPS<b>±${Math.round(L.acc)} m</b></span>` : rec && rec.on ? "<span>GPS dhoondh raha hai…</span>" : "") + (rec && rec.err ? `<span style="color:var(--rd)">${esc(rec.err)}</span>` : "");
+  $("gInfo").textContent = (L && L.acc > g.acc ? `GPS kamzor (±${Math.round(L.acc)} m), ye location chhodi ja rahi hai. Khule aasmaan me raho. ` : "") +
+    `${T.p.length} GPS location li, ${i.used || 0} kaam ki. ${tol0()} m tak ka side-hatav (overtake, gaadi se bachna, GPS jhatka) mod nahi maana; ${S.cfg.gTurn || 60}° ya zyada ka mod "Sharp mod". ` +
+    (T.ed ? "Points haath se badle gaye hain: setting badalne ke baad 'Track se points dobara banao' dabao." : ""); }
+const tol0 = () => +S.cfg.gTol || (GMODE[S.cfg.gMode] || GMODE.bike).tol;
+
+/* ---------- details ---------- */
+document.querySelectorAll("[data-m]").forEach(el => el.addEventListener("input", () => { S.meta[el.dataset.m] = el.value; update(1); }));
+$("sV").onclick = e => { const b = e.target.closest("button"); if (!b || b.dataset.v === S.v) return; S.v = b.dataset.v; S.cfg = {...LDEF[S.v]}; S.ovr = {}; toast(S.v + " KV: line rules default par set."); update(); };
+$("sMode").onclick = e => { const b = e.target.closest("button"); if (!b || b.dataset.v === S.meta.mode) return;
+  if (rec) return toast("Pehle GPS recording Stop karo.");
+  const go = () => { S.meta.mode = b.dataset.v; S.pts = []; delete S.trk; S.ovr = {}; resetForm(); update(); };
+  if (S.pts.length) ask("Tarika badalne par darj points mit jayenge. Aage badhein?", go); else go(); };
+$("aRow").oninput = () => { S.row = +$("aRow").value || 0; update(1); };
+function drawExtra() { $("xtra").innerHTML = S.extra.map((x, i) => `<div class="grid" style="margin:6px 0"><label class="f">Vivran<input data-x="t" data-i="${i}" value="${esc(x.t)}"></label><label class="f">Rakam (Rs.)<input data-x="a" data-i="${i}" type="number" value="${esc(x.a)}"></label><div style="display:flex;align-items:end"><button class="btn s" data-xd="${i}" type="button">Hatao</button></div></div>`).join(""); }
+$("xAdd").onclick = () => { S.extra.push({t: "", a: ""}); drawExtra(); save(); };
+$("xtra").oninput = e => { const el = e.target; if (el.dataset.x) { S.extra[+el.dataset.i][el.dataset.x] = el.value; update(1); } };
+$("xtra").onclick = e => { const b = e.target.closest("[data-xd]"); if (b) { S.extra.splice(+b.dataset.xd, 1); drawExtra(); update(1); } };
+
+/* ---------- rules ---------- */
+function drawRules() { const v = S.v, c = S.cfg, poles = Object.entries(LSN[v]).map(([k, n]) => [k, n]);
+  const sel = (k, lab, opts) => `<label class="f">${esc(lab)}<select data-c="${k}">${opts.map(([a, b]) => `<option value="${esc(a)}"${String(c[k]) === String(a) ? " selected" : ""}>${esc(b)}</option>`).join("")}</select></label>`;
+  const num = (k, lab, step = 1) => `<label class="f">${esc(lab)}<input data-c="${k}" type="number" step="${step}" min="0" value="${esc(c[k])}"></label>`;
+  $("rules").innerHTML = [num("span", "Max span (m)"), num("secEvery", "Har kitne SP ke baad section DP"), num("a1", "SP tak mod (°)"), num("a3", "TP tak mod (°), usse zyada 4P"),
+    sel("spPole", "SP ka pole", poles), sel("dpPole", "DP ka pole", poles), sel("tpPole", "TP ka pole", poles), sel("fpPole", "4P ka pole", poles), sel("endPole", "END-DP ka pole", poles), sel("cePole", "CE-DP (riser) ka pole", poles),
+    sel("crossPole", "NH crossing (OH) ke DP ka pole", poles.concat([["same", "Wahi jo DP ka"]])), num("dpStay", "Section DP par stay (No.)"),
+    sel("cond", "Conductor", CONDS[v].map(k => [k, SIR[k][0]])), num("wast", "Conductor wastage (%)"), num("sleeves", "Jointing sleeves (khali = 3 per 5 km)"), num("tree", "Ped ki chhatai (km)", 0.1),
+    sel("ugCable", "UG cable", CABLES[v].map(k => [k, SIR[k][0]])), sel("ugCkt", "UG circuit", [["1", "Single (1 cable)"], ["2", "Double (2 cable)"]]),
+    sel("ugJoint", "Lambi UG me", [["st", "Straight through joint (har drum)"], ["riser", "Har " + c.riserEvery + " m par cable riser DP"]]), num("riserEvery", "Riser DP doori (m)"),
+    num("slack", "Cable slack (%)"), num("riser", "Har riser par extra cable (m)"), num("drum", "Drum length (m)"), num("mkEvery", "Route marker har (m)"),
+    num("xRlLen", "Railway crossing UG length (m)"), sel("xNhMode", "NH crossing", [["UG", "UG cable (HDD)"], ["OH", "Overhead + guarding"]]), num("xNhLen", "NH UG length (m)"),
+    sel("xCMode", "Nahar crossing", [["OH", "Overhead + guarding"], ["UG", "UG cable (HDD)"]]), num("xCLen", "Nahar UG length (m)"), num("extraGuard", "Extra guarding span")].join(""); }
+$("rules").addEventListener("change", e => { const el = e.target; if (!el.dataset.c) return; S.cfg[el.dataset.c] = el.type === "number" && el.value !== "" ? +el.value : el.value; el.dataset.c === "span" ? gChanged() : update(); });
+$("bRuleReset").onclick = () => { S.cfg = {...LDEF[S.v]}; gChanged(); toast("Default rules wapas."); };
+
+/* ---------- pole table ---------- */
+$("lcTab").addEventListener("change", e => { const el = e.target, i = el.dataset.o; if (i == null) return; S.ovr[i] = S.ovr[i] || {}; S.ovr[i][el.dataset.f] = el.value; update(); });
+$("bOvrReset").onclick = () => { S.ovr = {}; update(); };
+function drawLC() { const v = S.v, gps = !!G.o;
+  $("ra1").textContent = S.cfg.a1; $("ra3").textContent = S.cfg.a3; $("rse").textContent = S.cfg.secEvery;
+  if (!G.poles.length) { $("lcTab").innerHTML = "<tr><td>Kam se kam 2 point chahiye.</td></tr>"; return; }
+  const tOpt = t => ["SP", "DP", "TP", "FP", "END", "CE", "EX"].map(k => `<option value="${k}"${k === t ? " selected" : ""}>${TS[k]}</option>`).join("");
+  const pOpt = p => Object.entries(LSN[v]).map(([k, n]) => `<option value="${k}"${k === p ? " selected" : ""}>${esc(n)}</option>`).join("");
+  $("lcTab").innerHTML = `<thead><tr><th>Loc</th><th>CH (m)</th><th>Span (m)</th><th>Mod (°)</th><th>Support</th><th>Pole</th>${gps ? "<th>Lat</th><th>Long</th>" : ""}<th>Remarks</th></tr></thead><tbody>` +
+    G.poles.map((p, i) => { const sp = G.spans.find(x => x.i === i - 1);
+      return `<tr><td>${p.no}</td><td class="n">${Math.round(p.ch)}</td><td class="n">${sp ? Math.round(sp.len) : "-"}</td><td class="n">${p.dev != null ? Math.round(p.dev) : ""}</td>
+      <td><select data-o="${i}" data-f="t" aria-label="Support ${p.no}">${tOpt(p.t)}</select></td><td>${p.t === "EX" ? "Existing" : `<select data-o="${i}" data-f="p" aria-label="Pole ${p.no}">${pOpt(p.p)}</select>`}</td>
+      ${gps ? `<td class="n">${p.lat.toFixed(6)}</td><td class="n">${p.lon.toFixed(6)}</td>` : ""}<td>${esc(remarks(G, i))}</td></tr>`; }).join("") + "</tbody>"; }
+
+/* ---------- sketch ---------- */
+const COL = {SP: "var(--ink)", DP: "var(--ink)", TP: "var(--ink)", FP: "var(--ink)", END: "var(--ink)", CE: "var(--mg)", EX: "var(--mu)"};
+function drawSketch() { const s = $("svg"), W = s.clientWidth, H = s.clientHeight; $("figEm").hidden = S.pts.length > 0;
+  if (!W || G.P.length < 1) { s.innerHTML = ""; return; }
+  const P = G.P, xs = P.map(p => p.x), ys = P.map(p => p.y), pad = W < 520 ? 34 : 56;
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), k = Math.min((W - 2 * pad) / Math.max(x1 - x0, 1), (H - 2 * pad) / Math.max(y1 - y0, 1), 2);
+  const cx = (W - (x1 - x0) * k) / 2, cy = (H - (y1 - y0) * k) / 2, X = x => cx + (x - x0) * k, Y = y => H - (cy + (y - y0) * k);
+  let o = "";
+  const gx = q => X((q[1] - G.o.lon) * Math.cos(G.o.lat * Math.PI / 180) * KX), gy = q => Y((q[0] - G.o.lat) * KY);
+  if (S.trk && G.o && S.trk.p.length > 1) { const st = Math.max(1, Math.floor(S.trk.p.length / 1500));
+    o += `<polyline points="${S.trk.p.filter((q, i) => i % st === 0).map(q => gx(q).toFixed(1) + "," + gy(q).toFixed(1)).join(" ")}" fill="none" stroke="var(--mu)" stroke-width="1.2" opacity=".6"/>`; }
+  for (let i = 0; i < G.poles.length - 1; i++) { const a = G.poles[i], b = G.poles[i + 1], sp = G.spans.find(q => q.i === i), ug = a.run !== b.run || (sp && sp.xu);
+    o += `<line x1="${X(a.x)}" y1="${Y(a.y)}" x2="${X(b.x)}" y2="${Y(b.y)}" stroke="${ug ? "var(--mg)" : "var(--rd)"}" stroke-width="${ug ? 3 : 2.5}" ${ug ? 'stroke-dasharray="7 5"' : 'class="rt"'}/>`; }
+  if (G.poles.length < 2) o += `<polyline points="${P.map(p => X(p.x) + "," + Y(p.y)).join(" ")}" fill="none" stroke="var(--li)" stroke-width="2"/>`;
+  P.forEach(q => { if (!noPole(q.tag)) return; const x = X(q.x), y = Y(q.y);
+    o += q.tag === "LM" ? `<circle cx="${x}" cy="${y}" r="6" fill="none" stroke="var(--ok)" stroke-width="2"/><text x="${x + 9}" y="${y - 8}" font-size="12" fill="var(--ok)">${esc(q.nm || "Landmark")}</text>`
+      : `<rect x="${x - 7}" y="${y - 7}" width="14" height="14" fill="none" stroke="var(--or)" stroke-width="2" transform="rotate(45 ${x} ${y})"/>` + (W < 520 ? "" : `<text x="${x + 10}" y="${y + 18}" font-size="12" fill="var(--or)">${esc((TAGN[q.tag] || "").replace(" crossing", "") + (q.nm ? " " + q.nm : ""))}</text>`); });
+  const dense = G.poles.length > W / 14, lab = [];
+  G.poles.forEach((p, i) => { const x = X(p.x), y = Y(p.y), big = p.t !== "SP";
+    if (p.t === "SP") o += `<circle cx="${x}" cy="${y}" r="${dense ? 2.2 : 3.2}" fill="var(--ink)"/>`;
+    else o += `<rect x="${x - 5.5}" y="${y - 5.5}" width="11" height="11" rx="${p.t === "DP" || p.t === "END" || p.t === "EX" ? 5.5 : 0}" fill="var(--bg)" stroke="${COL[p.t]}" stroke-width="2.4"/>`;
+    if ((big || i === 0) && !lab.some(q => Math.abs(q[0] - x) < 70 && Math.abs(q[1] - y) < 16)) { lab.push([x, y]); const r = x > W - 90;
+      o += `<text x="${r ? x - 8 : x + 8}" y="${y - 8}" font-size="12" font-weight="700" fill="${COL[p.t]}"${r ? ' text-anchor="end"' : ""}>${p.no} ${TS[p.t]}</text>`; } });
+  if (P.length) { const a = P[0], b = P[P.length - 1]; const an = x => x < 90 ? "start" : x > W - 90 ? "end" : "middle"; o += `<text x="${X(a.x)}" y="${Y(a.y) + 22}" font-size="12" fill="var(--mu)" text-anchor="${an(X(a.x))}">${esc(a.nm || "Start")}</text>`;
+    if (P.length > 1) o += `<text x="${X(b.x)}" y="${Y(b.y) + 22}" font-size="12" fill="var(--mu)" text-anchor="${an(X(b.x))}">${esc(b.nm || "End")}</text>`; }
+  if (rec && rec.last && G.o) { const q = [rec.last.lat, rec.last.lon]; o += `<circle cx="${gx(q)}" cy="${gy(q)}" r="7" fill="var(--ok)" stroke="var(--bg)" stroke-width="2"><title>Aap yahan hain</title></circle>`; }
+  o += `<g transform="translate(${W - 26},30)"><path d="M0 -16 L6 4 L0 0 L-6 4Z" fill="var(--ink)"/><text y="18" font-size="12" text-anchor="middle" fill="var(--ink)">N</text></g>`;
+  o += `<text x="10" y="${H - 10}" font-size="12" fill="var(--mu)">${S.meta.mode === "gps" ? "GPS se, lagbhag scale par" : "Sketch, scale par nahi"}</text>`;
+  s.innerHTML = o; }
+const ro = new ResizeObserver(() => G && drawSketch()); ro.observe($("svg"));
+$("lgd").innerHTML = `<span><i style="border-color:var(--rd)"></i>Overhead line</span><span><i style="border-color:var(--mg);border-top-style:dashed"></i>UG cable</span><span>● SP</span><span>○ DP / END-DP</span><span>▢ TP / 4P</span><span style="color:var(--mg)">▢ CE-DP (cable riser)</span><span style="color:var(--or)">◇ Crossing</span><span><i style="border-color:var(--mu);border-top-width:1px"></i>GPS ka asli raasta</span>`;
+
+/* ---------- sheets ---------- */
+const SHN = [["ab", "Abstract"], ["al", "Allocation"], ["est", "Estimate"], ["ax", "Annexure"], ["dec", "Decentralized"], ["cen", "Centralized"], ["lc", "Line Chart"]];
+$("shNav").onclick = e => { const b = e.target.closest("button"); if (b) { shTab = b.dataset.s; drawSheet(); } };
+function drawSheet() { const Sh = X.Sh, avail = SHN.filter(([k]) => Sh[k]);
+  if (!avail.some(([k]) => k === shTab)) shTab = "ab";
+  $("shNav").innerHTML = avail.map(([k, n]) => `<button data-s="${k}" class="${k === shTab ? "on" : ""}">${n}</button>`).join("");
+  const s = Sh[shTab]; if (!s) { $("shView").innerHTML = ""; return; }
+  const span = {}; s.merges.forEach(m => { const [a, b] = m.split(":"), r = +a.slice(1), c0 = a.charCodeAt(0) - 65, c1 = b.charCodeAt(0) - 65; span[r + "," + c0] = c1 - c0 + 1; for (let c = c0 + 1; c <= c1; c++) span[r + "," + c] = 0; });
+  const fmt = c => c.nf === "a" ? inr(c.v, 2) : c.nf === "r" ? inr(c.v, 2) : c.nf === "q" ? qf(c.v) : c.v;
+  $("shView").innerHTML = `<table>${s.rows.map((r, ri) => { const cells = r.cells; if (!cells.length) return `<tr><td colspan="${s.widths.length}" style="border:0;height:10px"></td></tr>`;
+    const tag = r.o.role === "hd" ? "th" : "td"; let h = "";
+    for (let ci = 0; ci < s.widths.length; ci++) { const sp = span[(ri + 1) + "," + ci]; if (sp === 0) continue; const c = cells[ci] == null || cells[ci] === "" ? {v: ""} : typeof cells[ci] === "object" ? cells[ci] : {v: cells[ci]};
+      const num = typeof c.v === "number" && ci > 1; h += `<${tag}${sp > 1 ? ` colspan="${sp}"` : ""}${num ? ' class="n"' : ""}${c.b ? ' style="font-weight:700"' : ""}>${esc(fmt(c))}</${tag}>`; }
+    return `<tr class="${r.o.role === "tot" ? "tot" : r.o.role === "gt" || r.o.gt ? "gt" : ""}">${h}</tr>`; }).join("")}</table>`; }
+
+/* ---------- main update ---------- */
+function update(light) { save(); G = lineGen(S); A = assemble(S, G); X = buildSheets(S, G, A); render(light); }
+function render(light) {
+  setSeg("sV", S.v); setSeg("sMode", S.meta.mode);
+  document.querySelectorAll("[data-m]").forEach(el => { if (document.activeElement !== el) el.value = S.meta[el.dataset.m] ?? ""; });
+  $("mWork").placeholder = autoWork(S, G); $("wDir").hidden = S.meta.mode === "gps";
+  $("modeHint").textContent = S.meta.mode === "gps" ? "Upar 'GPS se route record karo' se chalte-chalte route lo, ya har point par GPS location lo / Google Maps se lat, long paste karo. Drawing asli disha aur doori me banegi." : "Har point par pichhle point se doori aur mod likho. Drawing sketch ke roop me banegi (scale par nahi).";
+  if (document.activeElement !== $("aRow")) $("aRow").value = S.row;
+  $("sampleNote").hidden = !S.sample;
+  const sup = G.poles.filter(p => p.t !== "EX").length;
+  $("kL").textContent = r2((G.oh + G.ugm) / 1000); $("kP").textContent = sup; $("kE").textContent = "Rs " + inr(X.ESAY); $("kG").textContent = "Rs " + inr(X.GT);
+  const w = G.warn.slice(); if (S.pts.length === 1) w.push("Drawing ke liye kam se kam 2 point chahiye.");
+  $("warns").innerHTML = w.map(t => `<div class="warn">${esc(t)}</div>`).join("");
+  const diff = Math.round(X.ESAY) - (Math.round(A.ce) + Math.round(A.de));
+  $("chk").innerHTML = A.rows.length ? `<p class="${Math.abs(diff) <= 1 ? "okm" : "warn"}">Estimate Rs ${inr(X.ESAY)} = Centralized Rs ${inr(Math.round(A.ce))} + Decentralized Rs ${inr(Math.round(A.de))}${Math.abs(diff) <= 1 ? " (match)" : " (farak " + diff + ")"}</p>` : "";
+  $("ptEmpty").hidden = S.pts.length > 0;
+  $("ptList").innerHTML = S.pts.map((p, i) => { const T = PTS[p.k] || PTS.pt;
+    const sub = S.meta.mode === "gps" ? (p.ll || "location nahi") : i === 0 ? "Shuru" : `${qf(p.d)} m pichhle point se` + (p.turn ? `, ${p.turn === "L" ? "baayen" : "daayen"} ${p.ang}°` : "");
+    return `<li class="${i === edit ? "ed" : ""}"><span class="pill">${i + 1}</span><span class="t">${esc(T.n)}${p.nm ? " · " + esc(p.nm) : ""}<small>${esc(sub)}</small></span><button class="btn s" data-a="ed" data-i="${i}">Badlo</button><button class="btn s" data-a="del" data-i="${i}" aria-label="Point ${i + 1} hatao">✕</button></li>`; }).join("");
+  if (!light) drawRules();
+  liveInfo();
+  drawExtra.done || (drawExtra(), drawExtra.done = 1);
+  drawSketch(); drawLC(); drawSheet(); }
+
+/* ---------- tabs ---------- */
+document.body.dataset.tab = "pts";
+$("tabs").onclick = e => { const b = e.target.closest("button"); if (!b) return; document.body.dataset.tab = b.dataset.t; drawSketch(); [...$("tabs").children].forEach(x => x.classList.toggle("on", x === b)); document.querySelectorAll("main section").forEach(s => s.hidden = s.id !== "s-" + b.dataset.t); };
+
+/* ---------- files ---------- */
+let DL = null; if (window.claude && typeof window.claude.use === "function") window.claude.use("downloads").then(d => DL = d).catch(() => {});
+async function saveFile(name, data, mime, okMsg) {
+  if (DL) { let fn = name; if (/\.dxf$/i.test(fn)) fn += ".txt";
+    try { await DL.save({filename: fn, data}); toast(fn !== name ? "Save ho gaya. Is view me DXF .txt ban kar aata hai: file ka naam .dxf kar do, phir AutoCAD me kholo." : okMsg); }
+    catch (e) { toast(e && e.code === "declined" ? "Save radd hua." : "File save nahi hui: " + ((e && e.code) || "error")); } return; }
+  try { const blob = data instanceof Blob ? data : new Blob([data], {type: mime}), u = URL.createObjectURL(blob), a = document.createElement("a"); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); toast(okMsg); }
+  catch (e) { toast("Is view me download nahi hota. GitHub Pages wale link se kholo."); } }
+const fname = ext => ((S.meta.name || S.v + "kV line").replace(/[^\w\- ]+/g, "").trim().replace(/\s+/g, "_") || "line") + "_" + S.v + "kV." + ext;
+$("bDxf").onclick = () => { if (G.poles.length < 2) return toast("Drawing ke liye kam se kam 2 point chahiye."); saveFile(fname("dxf"), makeDXF(S, G, dxfSummary(S, G, A, X)), "application/dxf", "DXF save ho gayi. AutoCAD me kholo."); };
+/* Line chart PDF: A4 / A3 / A2 (PRATIK 9-Dec-2026) */
+let pdfSz = "A3"; try { pdfSz = localStorage.getItem("lsPdfSz") || "A3"; } catch (e) {} setSeg("pdfSz", pdfSz);
+$("pdfSz").onclick = e => { const b = e.target.closest("button"); if (!b) return; pdfSz = b.dataset.v; setSeg("pdfSz", pdfSz); };
+$("bPdf").onclick = () => { if (G.poles.length < 2) return toast("Line chart ke liye kam se kam 2 point chahiye."); setSeg("pdfSz", pdfSz); $("pdfM").hidden = false; };
+$("pdfNo").onclick = () => $("pdfM").hidden = true;
+$("pdfGo").onclick = () => { $("pdfM").hidden = true; try { localStorage.setItem("lsPdfSz", pdfSz); } catch (e) {}
+  try { const u = makePDF(S, G, dxfSummary(S, G, A, X), pdfSz); saveFile(fname("pdf").replace(/\.pdf$/, "_LineChart_" + pdfSz + ".pdf"), new Blob([u], {type: "application/pdf"}), "", `Line chart PDF (${pdfSz}) save ho gayi.`); }
+  catch (e) { toast("PDF nahi bani: " + (e && e.message || e)); } };
+$("bSave").onclick = () => saveFile(fname("json"), JSON.stringify(S, null, 1), "application/json", "Survey save ho gaya.");
+$("fLoad").onchange = async e => { const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  try { const o = JSON.parse(await f.text()); if (!o || !Array.isArray(o.pts) || !o.cfg) throw 0; stopWatch(); S = o; S.meta = Object.assign({...META0}, S.meta); S.cfg = Object.assign({...LDEF[S.v]}, S.cfg); S.ovr = S.ovr || {}; S.extra = S.extra || []; OV = S.ov = S.ov || {}; drawExtra.done = 0; resetForm(); update(); toast("Survey khul gaya."); }
+  catch (er) { toast("Ye file padhi nahi ja saki. Isi site se save ki hui .json do."); } };
+$("bNew").onclick = () => ask("Abhi ka survey mitakar naya shuru karein? (Pehle \"Survey save\" se backup le lo)", () => { stopWatch(); const v = S.v; S = freshState(v); OV = S.ov; drawExtra.done = 0; resetForm(); update(); toast("Naya survey shuru."); });
+
+/* Excel look: PRATIK ke apne line estimate (Sitadwar line) se liya, Estimate Builder jaisa hi */
+const XL_TH = {
+  ab: {w: [6.8, 64.2, 17.4],
+    wt: {fn: "Cambria", sz: 14, b: 1, al: "center", h: 79}, at: {fn: "Cambria", sz: 16, b: 1, u: 1, al: "center", h: 20},
+    hd: {fn: "Cambria", sz: 14, b: 1, al: "center", h: 22},
+    ab: {fn: "Cambria", sz: 14, al: "center", c0: {b: 1}, c2: {al: "right"}, h: 20}, abt: {fn: "Cambria", sz: 14, b: 1, al: "center", c2: {al: "right"}, h: 20},
+    sg: {fn: "Cambria", sz: 14, b: 1, nb: 1}, rec: {fn: "Cambria", sz: 14, b: 1, al: "left", h: 48, nb: 1}, ft: {fn: "Cambria", sz: 14, b: 1, i: 1, al: "center", nb: 1}},
+  est: {w: [9.8, 85.5, 9.2, 10.2, 14.7, 18.8],
+    wt: {fn: "Cambria", sz: 22, b: 1, al: "center"}, st: {fn: "Cambria", sz: 18, b: 1, al: "center", h: 23},
+    hd: {fn: "Cambria", sz: 14, b: 1, al: "center", h: 40}, bd: {fn: "Cambria", sz: 14, al: "center", c0: {b: 1}, c1: {sz: 16, al: "left"}, h: 25}, pt: {fn: "Cambria", sz: 14, b: 1, c1: {al: "left"}},
+    tot: {fn: "Cambria", sz: 18, b: 1, c0: {al: "right"}, c5: {sz: 14, al: "center"}, h: 25},
+    sg: {fn: "Cambria", sz: 16, b: 1, i: 1, nb: 1, al: "center"}, ck: {fn: "Cambria", sz: 11, i: 1, nb: 1}},
+  cen: {w: [5.8, 44.6, 9.3, 7.7, 12.7, 20.8],
+    wt: {fn: "Cambria", sz: 14, b: 1, al: "center"}, st: {fn: "Cambria", sz: 16, b: 1, al: "center", h: 20},
+    hd: {fn: "Cambria", sz: 14, b: 1, i: 1, al: "center", h: 35}, bd: {fn: "Cambria", sz: 11, i: 1, al: "center", c0: {b: 1}, c1: {al: "left"}}, pt: {fn: "Cambria", sz: 11, b: 1, i: 1, c1: {al: "left"}},
+    tot: {fn: "Cambria", sz: 18, b: 1, i: 1, c0: {al: "right"}, c5: {sz: 14, al: "center"}, h: 23},
+    sg: {fn: "Cambria", sz: 14, b: 1, i: 1, nb: 1}},
+  dec: {w: [5.8, 45.8, 7.3, 6.5, 12.8, 14.7],
+    wt: {fn: "Cambria", sz: 16, b: 1, al: "center"}, st: {fn: "Cambria", sz: 16, b: 1, al: "center", h: 20},
+    hd: {fn: "Cambria", sz: 14, b: 1, al: "center", h: 35}, bd: {fn: "Cambria", sz: 11, al: "center", c0: {b: 1}, c1: {al: "left"}}, pt: {fn: "Cambria", sz: 11, b: 1, c1: {al: "left"}},
+    tot: {fn: "Cambria", sz: 16, b: 1, al: "center", c5: {fn: "Calibri", sz: 14}, h: 20},
+    sg: {fn: "Calibri", sz: 16, b: 1, nb: 1}},
+  al: {w: [4.8, 30.2, 56],
+    alt: {fn: "Cambria", sz: 22, b: 1, i: 1, u: 1, al: "center", h: 50},
+    al: {fn: "Cambria", sz: 14, b: 1, i: 1, al: "center", h: 48, c2: {b: 0}}, ft: {fn: "Cambria", sz: 14, b: 1, i: 1, al: "center", nb: 1}}
+};
+XL_TH.ax = Object.assign({}, XL_TH.est, {wt: {...XL_TH.est.wt, sz: 16}, st: {...XL_TH.est.st, u: 1}, pt: {fn: "Cambria", sz: 13, b: 1, al: "left"}, bd: {...XL_TH.est.bd, c1: {sz: 13, al: "left"}}});
+/* PRATIK 6-Dec: Sch-41/42 jaise schedule number Excel me nahi likhne */
+function noSch(v) { if (typeof v !== "string") return v; const N = "(?:Sch|Schedule)[-\\s]?\\d+[A-Z]?(?:\\s*\\([A-Z]\\))?";
+  return v.replace(new RegExp("As per " + N + "\\s*:\\s*", "gi"), "As per Cost Schedule 2026-27: ").replace(new RegExp("\\(as per " + N + "\\)", "gi"), "(as per Cost Schedule 2026-27)").replace(new RegExp("as per " + N + "(?=[\\s.,;]|$)", "gi"), "as per Cost Schedule 2026-27").replace(/^(As per Cost Schedule 2026-27: .*?)\s*\(2026-27\)\s*$/, "$1").replace(new RegExp("\\s*\\(" + N + "(?:\\s*[+\\/&][^)]*)?\\)", "gi"), "").replace(new RegExp("\\(" + N + ",\\s*", "gi"), "(").replace(new RegExp(",\\s*" + N, "gi"), "").replace(/\s{2,}/g, " "); }
+const XCOL = "ABCDEFGHIJKLMNOP";
+function xlTheme(ws, s) { const T = XL_TH[s.kind]; if (!T) return false; const nc = T.w.length, thin = {style: "thin"};
+  ws.columns = T.w.map(w => ({width: w}));
+  s.rows.forEach((r, ri) => { const row = ws.getRow(ri + 1), R = T[r.o.role]; if (!R) { row.height = r.cells.length ? 18 : 15; return; }
+    let lines = 1;
+    for (let ci = 0; ci < nc; ci++) { let c = r.cells[ci]; if (c != null && typeof c !== "object") c = {v: c}; const st = Object.assign({}, R, R["c" + ci] || {}), cell = row.getCell(ci + 1);
+      if (c && c.v !== "" && c.v != null) cell.value = c.f ? {formula: c.f, result: typeof c.v === "number" ? Math.round(c.v * 100) / 100 : noSch(c.v)} : noSch(c.v);
+      cell.font = {name: st.fn, size: st.sz, bold: !!st.b, italic: !!st.i, underline: !!st.u};
+      if (c && (c.nf === "a" || c.nf === "r")) cell.numFmt = "0.00";
+      const mg = s.merges.find(m => m.startsWith(XCOL[ci] + (ri + 1) + ":"));
+      cell.alignment = {horizontal: st.al || "left", vertical: "middle", wrapText: true};
+      if (!R.nb) cell.border = {top: thin, left: thin, bottom: thin, right: thin};
+      if (c && typeof c.v === "string" && c.v) { const tv = noSch(c.v); let w = T.w[ci]; if (mg) { const e = XCOL.indexOf(mg.split(":")[1].replace(/\d+/g, "")); w = T.w.slice(ci, e + 1).reduce((a, b) => a + b, 0); }
+        const cpl = Math.max(4, w * (st.b ? 1.0 : 1.15) * 11 / st.sz); lines = Math.max(lines, tv.split("\n").reduce((a, p) => a + Math.max(1, Math.ceil(p.length / cpl)), 0)); } }
+    row.height = Math.max(R.h || 0, lines * R.sz * 1.45 + 4); });
+  return true; }
+/* Excel: ExcelJS (cdnjs) zarurat par load */
+const loadJS = src => new Promise((ok, no) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
+$("bXls").onclick = async () => { if (!A.rows.length) return toast("Pehle survey ke points jodo.");
+  try { if (!window.ExcelJS) { toast("Excel taiyar ho raha hai…"); await loadJS("https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"); } }
+  catch (e) { return toast("Excel library load nahi hui (internet chahiye)."); }
+  const wb = new ExcelJS.Workbook(); wb.calcProperties.fullCalcOnLoad = true; const Sh = X.Sh, order = ["ab", "al", "est", "ax", "dec", "cen", "lc"], thin = {style: "thin"};
+  for (const k of order) { const s = Sh[k]; if (!s) continue; const ws = wb.addWorksheet(s.name, {pageSetup: {paperSize: 9, orientation: "portrait", fitToPage: true, fitToWidth: 1, fitToHeight: 0}});
+    if (xlTheme(ws, s)) { (s.breaks || []).forEach(b => ws.getRow(b).addPageBreak()); s.merges.forEach(m => { try { ws.mergeCells(m); } catch (e) {} }); continue; }
+    ws.columns = s.widths.map(w => ({width: w}));
+    s.rows.forEach((r, ri) => { const row = ws.getRow(ri + 1);
+      r.cells.forEach((c, ci) => { if (c == null || c === "") return; const o = typeof c === "object" ? c : {v: c}, cell = row.getCell(ci + 1);
+        cell.value = o.f ? {formula: o.f, result: o.v} : o.v;
+        cell.font = {name: "Arial", size: 10, bold: !!o.b};
+        cell.alignment = {wrapText: !!o.wrap || ci === 1, vertical: "top", horizontal: r.o.role === "wt" || r.o.role === "st" ? "center" : typeof o.v === "number" && ci > 1 ? "right" : "left"};
+        if (o.nf === "a") cell.numFmt = "#,##0.00"; else if (o.nf === "r") cell.numFmt = "#,##0.00"; else if (o.nf === "q") cell.numFmt = "0.##"; });
+      if (["hd", "bd", "tot", "gt"].includes(r.o.role)) for (let ci = 1; ci <= s.widths.length; ci++) row.getCell(ci).border = {top: thin, left: thin, bottom: thin, right: thin};
+      if (r.o.role === "wt") row.height = 46; });
+    s.merges.forEach(m => { try { ws.mergeCells(m); } catch (e) {} }); }
+  const buf = await wb.xlsx.writeBuffer();
+  saveFile(fname("xlsx"), new Blob([buf], {type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}), "", "Excel estimate save ho gaya."); };
+
+resetForm(); update();
+if (location.protocol === "https:" && "serviceWorker" in navigator && !/claude|claudeusercontent/.test(location.hostname)) { try { navigator.serviceWorker.register("sw.js").catch(() => {}); } catch (e) {} }
+}
+</script>
+</body>
+</html>
