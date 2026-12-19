@@ -778,7 +778,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
    <h2>Map par point chuno</h2>
    <p class="note" style="margin-top:0">Upar <b>Map</b> par <b>＋ Point chuno</b> dabao aur jahan power house, mod ya pole hai wahan tap karo, phir <b>Jodo</b>. Ek ke baad ek tap karte jao, line judti jayegi. Point ko ungli se khiska bhi sakte ho. Jahan bike ya paidal nahi ja sakte (khet), wahan map se points lo; dusre sire par pahunch kar neeche GPS <b>▶ Start</b> dabao: recording pichhle points ke aage judegi.</p>
    <div style="display:flex;gap:8px;flex-wrap:wrap"><input id="mCo" placeholder="Coordinate: 26.84671, 80.94620 ya Google Maps link" aria-label="Coordinate" style="flex:1 1 240px"><button class="btn" id="mGo" type="button">Map par lagao</button><button class="btn p" id="mPick2" type="button">＋ Map par point chuno</button></div>
-   <label style="display:flex;gap:10px;align-items:center;margin-top:10px;font-size:15px"><input type="checkbox" id="mAuto" style="width:22px;min-height:22px;flex:none"> Zaroori points (shuru, aakhir, crossing, mark, map wale) ka naam map se apne aap lo. Baad me badal sakte ho.</label>
+   <label hidden style="display:flex;gap:10px;align-items:center;margin-top:10px;font-size:15px"><input type="checkbox" id="mAuto" style="width:22px;min-height:22px;flex:none"> Zaroori points (shuru, aakhir, crossing, mark, map wale) ka naam map se apne aap lo. Baad me badal sakte ho.</label>
   </div>
   <div class="card" id="recCard">
    <h2>GPS se route record karo</h2>
@@ -1117,6 +1117,15 @@ function lineGen(S) {
   for (const k in S.ovr) { const p = res.poles[+k]; if (p) { if (S.ovr[k].t) p.t = S.ovr[k].t; if (S.ovr[k].p) p.p = S.ovr[k].p; p.ov = 1; } }
   res.poles.forEach(p => { if (p.t === "EX") return; if (!D.LS[v][p.p] || !D.LS[v][p.p][p.t]) { const alt = Object.keys(D.LS[v]).find(q => D.LS[v][q][p.t]); res.warn.push(`Loc ${p.no}: ${TS[p.t]} ka schedule ${LSN[v][p.p] || p.p} par nahi hai, ${LSN[v][alt]} liya.`); p.p = alt; } });
   if (Gm.inv) res.poles.forEach(p => Object.assign(p, Gm.inv(p.x, p.y)));
+  /* PRATIK 19-Dec-2026: existing line chart par chhoti (scale par nahi) dikhe, taki naya line ek page me saaf aaye.
+     Lambai/chainage asli rehti hai (label me), sirf drawing ke x,y chhote. Map asli jagah par (rx, ry). */
+  if (res.ex.length) { const Ld = Math.max(3 * span, 120), sh = [];
+    P.forEach(q => { q.rx = q.x; q.ry = q.y; }); res.poles.forEach(q => { q.rx = q.x; q.ry = q.y; });
+    res.ex.forEach(e => { const A = P[e.ia], B = P[e.ib], L = Math.hypot(B.x - A.x, B.y - A.y); if (L <= Ld) return;
+      const ux = (B.x - A.x) / L, uy = (B.y - A.y) / L, bx = A.x + ux * Ld, by = A.y + uy * Ld, dx = bx - B.x, dy = by - B.y;
+      for (let k = e.ia + 1; k < e.ib; k++) { const t = (ch[k] - e.a) / ((e.b - e.a) || 1); P[k].x = A.x + ux * Ld * t; P[k].y = A.y + uy * Ld * t; }
+      for (let k = e.ib; k < P.length; k++) { P[k].x += dx; P[k].y += dy; }
+      res.poles.forEach(p => { if (p.ch >= e.b - 0.6) { p.x += dx; p.y += dy; } }); res.exc = 1; e.sc = 1; }); }
   res.ugm = res.ug.reduce((t, u) => t + (u.b - u.a), 0);
   res.guard = res.spans.filter(q => q.x.length).length;
   res.xce = 0;
@@ -1281,8 +1290,13 @@ function annexSheet(S, A, work) { const L = A.rows.filter(x => x.ax); if (!L.len
   }
   return s; }
 function remarks(G, i) { const p = G.poles[i], sp = G.spans.find(x => x.i === i), nx = G.poles[i + 1];
-  return [p.tag && !noPole(p.tag) ? TAGN[p.tag] : "", p.nm, p.sec ? "Section point" : "", sp && sp.x.length ? "Next span: " + sp.x.map(t => TAGN[t]).join(", ") + " (guarding)" : "",
-    sp && sp.xu ? "Next span: " + sp.xu.map(t => TAGN[t]).join(", ") + " (UG cable)" : "", p.exj && !p.tag ? "Existing pole par tapping / jod" : "", nx && nx.run !== p.run ? (isExGap(G, p, nx) ? `Existing line (${Math.round(nx.ch - p.ch)} m) to Loc ` : "UG cable to Loc ") + (i + 2) : "", p.ov ? "Manual" : ""].filter(Boolean).join("; "); }
+  /* PRATIK 19-Dec: beech ke points ke remark (crossing, landmark, existing raaste ke point) bhi line chart me */
+  const inR = nx ? G.P.filter(q => q.ch > p.ch + 0.01 && q.ch < nx.ch - 0.01 || (noPole(q.tag) && (q.ch > p.ch + 0.01 || i === 0) && q.ch <= nx.ch + 0.01)) : [];
+  const nmOf = t => { const n = inR.filter(q => q.tag === t).map(q => q.nm).filter(Boolean); return TAGN[t] + (n.length ? " (" + n.join(", ") + ")" : ""); };
+  const lm = inR.filter(q => q.tag === "LM").map(q => "Landmark" + (q.nm ? ": " + q.nm : "")).join(", ");
+  const via = nx && nx.run !== p.run ? inR.filter(q => !noPole(q.tag) && q.nm).map(q => q.nm).join(", ") : "";
+  return [p.tag && !noPole(p.tag) ? TAGN[p.tag] : "", p.nm, p.sec ? "Section point" : "", sp && sp.x.length ? "Next span: " + sp.x.map(nmOf).join(", ") + " (guarding)" : "",
+    sp && sp.xu ? "Next span: " + sp.xu.map(nmOf).join(", ") + " (UG cable)" : "", lm ? "Next span: " + lm : "", via ? "Raaste me: " + via : "", p.exj && !p.tag ? "Existing pole par tapping / jod" : "", nx && nx.run !== p.run ? (isExGap(G, p, nx) ? `Existing line (${Math.round(nx.ch - p.ch)} m) to Loc ` : "UG cable to Loc ") + (i + 2) : "", p.ov ? "Manual" : ""].filter(Boolean).join("; "); }
 function lineSheet(S, G) { const v = S.v, c = S.cfg, gps = !!G.o, s = SH(`Line Chart ${v}kV`, gps ? [6, 10, 9, 9, 11, 22, 11, 11, 40] : [6, 10, 9, 9, 11, 22, 40]);
   s.add([cl(`LINE CHART: ${v} KV line ${S.meta.name || ""} (span-wise pole schedule)`, {b: 1})], {role: "st"}); s.merge(gps ? "A1:I1" : "A1:G1");
   s.add([cl(`OH route ${r2(G.oh / 1000)} km, UG ${r2(G.ugm / 1000)} km, max span ${c.span} m, supports ${G.poles.filter(p => p.t !== "EX").length}. Deviation = angle between back and ahead spans.`, {wrap: 1})]); s.merge(gps ? "A2:I2" : "A2:G2");
@@ -1327,7 +1341,7 @@ function makeDXF(S, G, B, R) { B = B || []; /* B khali = sirf line chart, estima
     if (isExGap(G, a, b)) continue; if (a.run !== b.run || (sp && sp.xu)) dbl(a, b, H * 0.4); else line("ROUTE", a.x, a.y, b.x, b.y); }
   (G.ex || []).forEach(e => { const Q = exPts(G, e); for (let k = 0; k < Q.length - 1; k++) line("EXISTING", Q[k].x, Q[k].y, Q[k + 1].x, Q[k + 1].y);
     const m = Q[Math.floor((Q.length - 1) / 2)], n2 = Q[Math.floor((Q.length - 1) / 2) + 1] || m, an = Math.atan2(n2.y - m.y, n2.x - m.x); let ra = an * 180 / Math.PI; if (ra > 90) ra -= 180; if (ra < -90) ra += 180;
-    text("EXISTING", `EXISTING ${KV} LINE - ${Math.round(e.b - e.a)} M`, (m.x + n2.x) / 2 + Math.sin(an) * H * 2.5, (m.y + n2.y) / 2 - Math.cos(an) * H * 2.5, H * 0.8, ra); });
+    text("EXISTING", `EXISTING ${KV} LINE - ${Math.round(e.b - e.a)} M${e.sc ? " (NOT TO SCALE)" : ""}`, (m.x + n2.x) / 2 + Math.sin(an) * H * 2.5, (m.y + n2.y) / 2 - Math.cos(an) * H * 2.5, H * 0.8, ra); });
   if (G.poles.length && G.ug.length) { const ugA = G.ug.find(u => u.a < 0.5), ugB = G.ug.find(u => Math.abs(u.b - G.total) < 0.5);
     if (ugA && G.poles[0].ch > 0.5) dbl(P[0], G.poles[0], H * 0.4); if (ugB && G.poles[G.poles.length - 1].ch < G.total - 0.5) dbl(G.poles[G.poles.length - 1], P[P.length - 1], H * 0.4); }
   G.ug.forEach(u => { const a = P[u.ia], b = P[u.ib], mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, an = Math.atan2(b.y - a.y, b.x - a.x); let ra = an * 180 / Math.PI; if (ra > 90) ra -= 180; if (ra < -90) ra += 180;
@@ -1355,6 +1369,8 @@ function makeDXF(S, G, B, R) { B = B || []; /* B khali = sirf line chart, estima
     if (q.tag === "XRL") for (let k = -5; k <= 5; k++) line("CROSSING", q.x - nx * gap * 1.6 + cx * k * H, q.y - ny * gap * 1.6 + cy * k * H, q.x + nx * gap * 1.6 + cx * k * H, q.y + ny * gap * 1.6 + cy * k * H);
     const ug = XK[q.tag] && xUG(S.cfg, q.tag);
     text("CROSSING", TAGN[q.tag].toUpperCase() + (q.nm ? " - " + q.nm : "") + "  CH " + Math.round(q.ch) + " M" + (ug ? " (UG CABLE BY HDD)" : " (GUARDING)"), q.x + cx * (len + H * 1.2), q.y + cy * (len + H * 1.2), H * 0.85, 0, 0); });
+  // beech ke points ke remark (PRATIK 19-Dec)
+  P.forEach((q, i) => { if (!i || i === P.length - 1 || !q.nm || noPole(q.tag)) return; text("TEXT", q.nm, q.x + H * 1.2, q.y - H * 2.8, H * 0.75, 0, 0); });
   // start / end labels
   if (P.length) { const s0 = P[0], e0 = P[P.length - 1];
     text("TEXT", "START: " + (s0.nm || (v === "33" ? "132/33 KV S/S / 33 KV TAPPING POINT" : "33/11 KV S/S / 11 KV TAPPING POLE")), s0.x, s0.y - H * 4, H);
@@ -1729,9 +1745,9 @@ function drawSketch() { const s = $("svg"), W = s.clientWidth, H = s.clientHeigh
   const cx = (W - (x1 - x0) * k) / 2, cy = (H - (y1 - y0) * k) / 2, X = x => cx + (x - x0) * k, Y = y => H - (cy + (y - y0) * k);
   let o = "";
   const gx = q => X((q[1] - G.o.lon) * Math.cos(G.o.lat * Math.PI / 180) * KX), gy = q => Y((q[0] - G.o.lat) * KY);
-  if (G.o) (S.tracks || []).concat(S.trk ? [S.trk.p] : []).forEach(tp => { if (tp.length < 2) return; const st = Math.max(1, Math.floor(tp.length / 1500));
+  if (G.o && !G.exc) (S.tracks || []).concat(S.trk ? [S.trk.p] : []).forEach(tp => { if (tp.length < 2) return; const st = Math.max(1, Math.floor(tp.length / 1500));
     o += `<polyline points="${tp.filter((q, i) => i % st === 0).map(q => gx(q).toFixed(1) + "," + gy(q).toFixed(1)).join(" ")}" fill="none" stroke="var(--mu)" stroke-width="1.2" opacity=".6"/>`; });
-  (G.ex || []).forEach(e => { o += `<polyline points="${exPts(G, e).map(q => X(q.x).toFixed(1) + "," + Y(q.y).toFixed(1)).join(" ")}" fill="none" stroke="var(--mu)" stroke-width="3.5" stroke-linejoin="round"><title>Existing line</title></polyline>`; });
+  (G.ex || []).forEach(e => { o += `<polyline points="${exPts(G, e).map(q => X(q.x).toFixed(1) + "," + Y(q.y).toFixed(1)).join(" ")}" fill="none" stroke="var(--mu)" stroke-width="3.5" stroke-linejoin="round"><title>Existing line</title></polyline>`; if (e.sc) { const Q = exPts(G, e), m = Q[0], n2 = Q[Q.length - 1]; o += `<text x="${((X(m.x) + X(n2.x)) / 2 + 6).toFixed(1)}" y="${((Y(m.y) + Y(n2.y)) / 2 - 6).toFixed(1)}" font-size="11" fill="var(--mu)">Existing ${Math.round(e.b - e.a)} m (scale par nahi)</text>`; } });
   for (let i = 0; i < G.poles.length - 1; i++) { const a = G.poles[i], b = G.poles[i + 1], sp = G.spans.find(q => q.i === i), ug = a.run !== b.run || (sp && sp.xu); if (isExGap(G, a, b)) continue;
     o += `<line x1="${X(a.x)}" y1="${Y(a.y)}" x2="${X(b.x)}" y2="${Y(b.y)}" stroke="${ug ? "var(--mg)" : "var(--rd)"}" stroke-width="${ug ? 3 : 2.5}" ${ug ? 'stroke-dasharray="7 5"' : 'class="rt"'}/>`; }
   if (G.poles.length < 2) o += `<polyline points="${P.map(p => X(p.x) + "," + Y(p.y)).join(" ")}" fill="none" stroke="var(--li)" stroke-width="2"/>`;
@@ -1744,6 +1760,9 @@ function drawSketch() { const s = $("svg"), W = s.clientWidth, H = s.clientHeigh
     else o += `<rect x="${x - 5.5}" y="${y - 5.5}" width="11" height="11" rx="${p.t === "DP" || p.t === "END" || p.t === "EX" ? 5.5 : 0}" fill="var(--bg)" stroke="${COL[p.t]}" stroke-width="2.4"/>`;
     if ((big || i === 0) && !lab.some(q => Math.abs(q[0] - x) < 70 && Math.abs(q[1] - y) < 16)) { lab.push([x, y]); const r = x > W - 90;
       o += `<text x="${r ? x - 8 : x + 8}" y="${y - 8}" font-size="12" font-weight="700" fill="${COL[p.t]}"${r ? ' text-anchor="end"' : ""}>${p.no} ${TS[p.t]}</text>`; } });
+  P.forEach((q, i) => { if (!i || i === P.length - 1 || !q.nm || noPole(q.tag)) return; const x = X(q.x), y = Y(q.y) + 18;
+    if (lab.some(r => Math.abs(r[0] - x) < 70 && Math.abs(r[1] - y) < 16)) return; lab.push([x, y]); const r = x > W - 120;
+    o += `<text x="${r ? x - 8 : x + 8}" y="${y}" font-size="11" fill="var(--mu)"${r ? ' text-anchor="end"' : ""}>${esc(q.nm)}</text>`; });
   if (P.length) { const a = P[0], b = P[P.length - 1]; const an = x => x < 90 ? "start" : x > W - 90 ? "end" : "middle"; o += `<text x="${X(a.x)}" y="${Y(a.y) + 22}" font-size="12" fill="var(--mu)" text-anchor="${an(X(a.x))}">${esc(a.nm || "Start")}</text>`;
     if (P.length > 1) o += `<text x="${X(b.x)}" y="${Y(b.y) + 22}" font-size="12" fill="var(--mu)" text-anchor="${an(X(b.x))}">${esc(b.nm || "End")}</text>`; }
   if (rec && rec.last && G.o) { const q = [rec.last.lat, rec.last.lon]; o += `<circle cx="${gx(q)}" cy="${gy(q)}" r="7" fill="var(--ok)" stroke="var(--bg)" stroke-width="2"><title>Aap yahan hain</title></circle>`; }
@@ -1758,7 +1777,7 @@ const ro = new ResizeObserver(() => G && drawSketch()); ro.observe($("svg"));
    Zaroori points ka naam map (OpenStreetMap) se apne aap; baad me badal sakte ho. */
 const LF = window.L;
 let MAP = null, mapV = "sk", pick = 0, tmp = null, lay = "sat", fitDone = 0, autoNm = true, myPos = null, mWhere = "end";
-try { mapV = localStorage.getItem("lsView") || (S.meta.mode === "gps" ? "map" : "sk"); autoNm = localStorage.getItem("lsAutoNm") !== "0"; lay = localStorage.getItem("lsLay") || "sat"; } catch (e) {}
+try { mapV = localStorage.getItem("lsView") || (S.meta.mode === "gps" ? "map" : "sk"); autoNm = false; /* PRATIK 19-Dec: naam sirf manual */ lay = localStorage.getItem("lsLay") || "sat"; } catch (e) {}
 const mL = {};
 const fmtLL = (a, b) => (+a).toFixed(6) + ", " + (+b).toFixed(6);
 const inArtifact = /claude|claudeusercontent/.test(location.hostname);
@@ -1843,7 +1862,7 @@ function drawMap() { if (!MAP || mapV !== "map" || S.meta.mode !== "gps") { if (
   (S.tracks || []).concat(S.trk ? [S.trk.p] : []).forEach(t => { if (t.length < 2) return; const st = Math.max(1, Math.floor(t.length / 2000));
     LF.polyline(t.filter((q, i) => i % st === 0 || i === t.length - 1).map(q => [q[0], q[1]]), {color: "#9aa2ad", weight: 3, opacity: .9, dashArray: "1 6", lineCap: "round", interactive: false}).addTo(mL.trk); });
   if (G.o && G.poles.length) {
-    (G.ex || []).forEach(e => LF.polyline(exPts(G, e).map(q => { const l = G.inv(q.x, q.y); return [l.lat, l.lon]; }), {color: "#5d636c", weight: 6, opacity: .95}).bindTooltip(`Existing line ${Math.round(e.b - e.a)} m`).addTo(mL.line));
+    (G.ex || []).forEach(e => LF.polyline(exPts(G, e).map(q => { const l = G.inv(q.rx ?? q.x, q.ry ?? q.y); return [l.lat, l.lon]; }), {color: "#5d636c", weight: 6, opacity: .95}).bindTooltip(`Existing line ${Math.round(e.b - e.a)} m`).addTo(mL.line));
     for (let i = 0; i < G.poles.length - 1; i++) { const a = G.poles[i], b = G.poles[i + 1], sp = G.spans.find(q => q.i === i), ug = a.run !== b.run || (sp && sp.xu); if (isExGap(G, a, b)) continue;
       LF.polyline([[a.lat, a.lon], [b.lat, b.lon]], {color: ug ? "#d61f9a" : "#ff2a1f", weight: ug ? 4 : 3.5, dashArray: ug ? "8 6" : null, interactive: false}).addTo(mL.line); }
     G.poles.forEach(p => LF.circleMarker([p.lat, p.lon], {radius: p.t === "SP" ? 3.5 : 6, color: p.t === "CE" ? "#d61f9a" : "#15171a", weight: 2, fillColor: "#fff", fillOpacity: 1})
