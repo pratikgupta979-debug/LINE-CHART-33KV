@@ -903,6 +903,13 @@ function prepData(D) {
   return D;
 }
 const D = prepData(DATA);
+/* PRATIK 19-Dec-2026: 11 KV me mod/turn par TP/4P nahi, single pole par T-OFF se line modte hain.
+   Schedule usi pole ke SP/DP ke items se bana (rate wahi): pole, top channel (T-off arm), 6 disc + fittings (dono taraf dead-end), 3 pin (jumper), 2 stay. */
+for (const p in D.LS["11"]) { const SPs = D.LS["11"][p].SP, DPs = D.LS["11"][p].DP; if (!SPs || !DPs) continue;
+  const all = SPs.c.concat(SPs.d, DPs.c, DPs.d), f = (re, q) => { const it = all.find(x => re.test(x[0])); return it ? [it[0], it[1], it[2], q] : null; };
+  D.LS["11"][p].TO = {no: "T-OFF", t: "11 KV T-OFF TYPE SUPPORT (LINE TURN) ON " + p.replace("PCC", "PCC POLE ").replace("STP", "ST POLE ") + " MTR LONG",
+    c: [SPs.c[0].slice(0, 3).concat([1]), f(/top chanel|top channel/i, 1), f(/disc insulator/i, 6), f(/disc fitting/i, 6), f(/pin insulator/i, 3), f(/earthing of pole/i, 1), f(/complete stay/i, 2)].filter(Boolean),
+    d: [f(/stone pad/i, 1), f(/earth wire clamp/i, 1), f(/p\.?g\.? clamp/i, 6), f(/painting number/i, 1), f(/danger plate/i, 1), f(/barbed wire/i, 1), f(/binding wire/i, 0.1), f(/bolts, nut/i, 2), f(/concreting/i, 1), f(/e-bracket/i, 3)].filter(Boolean)}; }
 
 /* SIR 1370 dt 12.05.2026 (centralised) aur decentralised rates, Estimate Builder se */
 const SIR = {
@@ -924,8 +931,8 @@ const DEC = {
 };
 const LSN = {"33": {PCC9: "P.C.C. 9.0 Mtr.", PCC11: "P.C.C. 11.0 Mtr.", STP11: "S.T.P. 11.0 Mtr. (SP-55)", STP13: "S.T.P. 13.0 Mtr. (SP-70)"},
              "11": {"PCC8.5": "P.C.C. 8.5 Mtr.", PCC11: "P.C.C. 11.0 Mtr.", STP11: "S.T.P. 11.0 Mtr. (SP-55)", STP13: "S.T.P. 13.0 Mtr. (SP-70)"}};
-const TN = {SP: "single pole support", DP: "section Double Pole support", TP: "Tri pole support", FP: "four pole support", CE: "cable exposure type Double Pole support", END: "end type Double Pole support"};
-const TS = {SP: "SP", DP: "DP", TP: "TP", FP: "4P", CE: "CE-DP", END: "END-DP", EX: "EXIST"};
+const TN = {TO: "T-off type single pole support (line turn)", SP: "single pole support", DP: "section Double Pole support", TP: "Tri pole support", FP: "four pole support", CE: "cable exposure type Double Pole support", END: "end type Double Pole support"};
+const TS = {TO: "T-OFF", SP: "SP", DP: "DP", TP: "TP", FP: "4P", CE: "CE-DP", END: "END-DP", EX: "EXIST"};
 const CONDS = {"33": ["dog", "raccoon", "panther"], "11": ["weasel", "rabbit", "raccoon"]};
 /* sirf wahi cable size jinka rate hai (purane app me 185 chunne par estimate 300 ka banta tha) */
 const CABLES = {"33": ["c33_300", "c33_120"], "11": ["c11_120", "c11_185", "c11_300"]};
@@ -949,7 +956,7 @@ const DIRS = {E: 0, N: 90, W: 180, S: 270, NE: 45, NW: 135, SW: 225, SE: 315};
 
 const LDEF = {
   "33": {span: 50, secEvery: 12, a1: 30, a3: 60, spPole: "PCC9", stPole: "PCC11", dpPole: "PCC11", tpPole: "PCC11", fpPole: "PCC11", endPole: "PCC11", cePole: "PCC11", cond: "dog", wast: 3, crossPole: "STP13", ugCable: "c33_300", ugCkt: 1, ugJoint: "st", riserEvery: 450, xRlLen: 100, xNhMode: "UG", xNhLen: 60, xCMode: "OH", xCLen: 50, slack: 10, riser: 15, drum: 500, tree: 0, sleeves: "", extraGuard: 0, mkEvery: 200, dpStay: 4, gMode: "bike", gTurn: 60, gTol: 12},
-  "11": {span: 45, secEvery: 12, a1: 30, a3: 60, spPole: "PCC8.5", stPole: "PCC8.5", dpPole: "PCC8.5", tpPole: "PCC8.5", fpPole: "PCC8.5", endPole: "PCC8.5", cePole: "PCC8.5", cond: "weasel", wast: 3, crossPole: "STP13", ugCable: "c11_120", ugCkt: 1, ugJoint: "st", riserEvery: 450, xRlLen: 100, xNhMode: "UG", xNhLen: 60, xCMode: "OH", xCLen: 50, slack: 10, riser: 15, drum: 500, tree: 0, sleeves: "", extraGuard: 0, mkEvery: 200, dpStay: 4, gMode: "bike", gTurn: 60, gTol: 12}
+  "11": {span: 45, secEvery: 12, a1: 30, a3: 60, toTurn: 1, toPole: "PCC8.5", spPole: "PCC8.5", stPole: "PCC8.5", dpPole: "PCC8.5", tpPole: "PCC8.5", fpPole: "PCC8.5", endPole: "PCC8.5", cePole: "PCC8.5", cond: "weasel", wast: 3, crossPole: "STP13", ugCable: "c11_120", ugCkt: 1, ugJoint: "st", riserEvery: 450, xRlLen: 100, xNhMode: "UG", xNhLen: 60, xCMode: "OH", xCLen: 50, slack: 10, riser: 15, drum: 500, tree: 0, sleeves: "", extraGuard: 0, mkEvery: 200, dpStay: 4, gMode: "bike", gTurn: 60, gTol: 12}
 };
 const META0 = {name: "", from: "", to: "", village: "", dist: "", feeder: "", date: "", work: "",
   div: "ELECTRICITY WORK'S DIVISION, (GONDA) MADHYANCHAL VIDYUT VITRAN NIGAM LIMITED", sdiv: "", head: "ADD. B. PLAN / 2026-27", sign: "Ex. ENGR. E.W.D. Gonda | A.E. | J.E.", dir: "E", mode: "dist"};
@@ -1084,12 +1091,13 @@ function lineGen(S) {
       if (k > 0 && k < rp.length - 1) { const a = rp[k - 1], b = rp[k + 1], br = (q, w) => Math.atan2(w.y - q.y, w.x - q.x) * 180 / Math.PI; let dv = Math.abs(br(p, b) - br(a, p)); if (dv > 180) dv = 360 - dv; p.dev = dv; }
       if (p.first || p.last) { const atUG = res.ug.some(u => Math.abs((p.first ? u.b : u.a) - p.ch) < 0.6); p.t = atUG ? "CE" : "END"; }
       else { const d = p.dev || 0; /* PRATIK 6-Dec: sirf sharp turn par TP/4P, baaki seedhi line (SP) */ p.t = d <= +c.a1 + 1e-6 ? "SP" : d <= +c.a3 + 1e-6 ? "TP" : "FP"; }
+      if (S.v === "11" && +c.toTurn !== 0 && (p.t === "TP" || p.t === "FP")) p.t = "TO"; /* PRATIK 19-Dec: 11 KV mod par T-OFF */
       if (p.tag === "TAP") p.t = "FP";
     });
     let cnt = 0; const se = +c.secEvery || 0;
     rp.forEach((p, k) => { if (k === 0) { cnt = 0; return; } cnt++; if (p.t !== "SP") { cnt = 0; return; } if (se && cnt >= se && k < rp.length - 1) { p.t = "DP"; p.sec = 1; cnt = 0; } });
   });
-  const PT = {SP: "spPole", DP: "dpPole", TP: "tpPole", FP: "fpPole", END: "endPole", CE: "cePole"};
+  const PT = {TO: "toPole", SP: "spPole", DP: "dpPole", TP: "tpPole", FP: "fpPole", END: "endPole", CE: "cePole"};
   res.poles.forEach((p, i) => { p.no = i + 1; p.p = c[PT[p.t]] || c.stPole; });
   for (let i = 0; i < res.poles.length - 1; i++) { const a = res.poles[i], b = res.poles[i + 1]; if (a.run !== b.run) continue; res.spans.push({i, len: b.ch - a.ch, x: []}); }
   P.forEach((p, j) => { if (!isX(p.tag)) return; const d = ch[j]; const sp = res.spans.find(q => res.poles[q.i].ch <= d + 0.01 && res.poles[q.i + 1].ch >= d - 0.01);
@@ -1119,7 +1127,7 @@ function lineItems(S, G) {
   const cnt = {}; G.poles.forEach(p => { if (p.t === "EX") return; const k = p.t + "|" + p.p; cnt[k] = (cnt[k] || 0) + 1; });
   const RE = Math.max(50, +c.riserEvery || 450), riserMode = (c.ugJoint || "st") === "riser", RS = risers(S, G);
   if (RS.n) cnt["CE|" + RS.p] = (cnt["CE|" + RS.p] || 0) + RS.n;
-  const order = ["SP", "DP", "TP", "FP", "END", "CE"];
+  const order = ["SP", "TO", "DP", "TP", "FP", "END", "CE"];
   Object.keys(cnt).sort((a, b) => { const [ta, pa] = a.split("|"), [tb, pb] = b.split("|"); return order.indexOf(ta) - order.indexOf(tb) || pb.localeCompare(pa); }).forEach(k => {
     const [t, p] = k.split("|"), s = D.LS[v][p][t], sc = t === "DP" ? dpStay(s.c) : s.c;
     rows.push({k: "S", n: `Cost of ${TN[t]} on ${LSN[v][p]} Long with all fittings (${s.no.replace("SCHEDULE", "Sch")}${t === "DP" ? ", " + dps + " stays" : ""})`, u: "No.", q: cnt[k], c: sc,
@@ -1297,6 +1305,7 @@ function makeDXF(S, G, B, R) { B = B || []; /* B khali = sirf line chart, estima
   const sym = (t, x, y, r, ang = 0) => { const c = Math.cos(ang), s = Math.sin(ang), o = r * 1.15;
     if (t === "EX") { circ("POLES", x, y, r * 1.3); return; }
     if (t === "SP") { disc("POLES", x, y, r); return; }
+    if (t === "TO") { disc("POLES", x, y, r); const o2 = r * 2.2; line("POLES", x - o2 * s, y + o2 * c, x + o2 * s, y - o2 * c); return; }
     const pts = t === "TP" ? [[0, o], [-o, -o * 0.6], [o, -o * 0.6]] : t === "FP" ? [[-o, -o], [o, -o], [o, o], [-o, o]] : [[0, -o], [0, o]];
     pts.forEach(([a, b]) => disc("POLES", x + a * c - b * s, y + a * s + b * c, r * 0.7));
     if (t === "CE") box("UG_CABLE", x, y, r * 2.4); };
@@ -1320,7 +1329,7 @@ function makeDXF(S, G, B, R) { B = B || []; /* B khali = sirf line chart, estima
   G.poles.forEach((p, i) => { const pv = G.poles[i - 1], nx = G.poles[i + 1], same = q => q && q.run === p.run;
     const ain = same(pv) ? Math.atan2(p.y - pv.y, p.x - pv.x) : null, aout = same(nx) ? Math.atan2(nx.y - p.y, nx.x - p.x) : null;
     if (p.t === "END") { if (ain !== null && aout === null) stay(p.x, p.y, ain); else if (aout !== null) stay(p.x, p.y, aout + Math.PI); }
-    if ((p.t === "TP" || p.t === "FP" || p.t === "DP") && ain !== null && aout !== null) { stay(p.x, p.y, ain); stay(p.x, p.y, aout + Math.PI); } });
+    if ((p.t === "TP" || p.t === "FP" || p.t === "DP" || p.t === "TO") && ain !== null && aout !== null) { stay(p.x, p.y, ain); stay(p.x, p.y, aout + Math.PI); } });
   // crossings & landmarks
   P.forEach(q => { if (!noPole(q.tag)) return;
     let best = null; G.spans.forEach(s => { const a = G.poles[s.i], b = G.poles[s.i + 1], dx = b.x - a.x, dy = b.y - a.y, l2 = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((q.x - a.x) * dx + (q.y - a.y) * dy) / l2)), px = a.x + t * dx, py = a.y + t * dy, dd = Math.hypot(q.x - px, q.y - py); if (!best || dd < best.dd) best = {dd, ang: Math.atan2(dy, dx)}; });
@@ -1339,7 +1348,7 @@ function makeDXF(S, G, B, R) { B = B || []; /* B khali = sirf line chart, estima
   // tables
   const gps = !!G.o, rows = G.poles.length, RPB = 30, blocks = Math.max(1, Math.ceil(rows / RPB)), colW = gps ? 78 : 58, rh = H * 1.5;
   const LG = [["oh", `PROPOSED ${KV} LINE (OVERHEAD) - RED`], ...(G.ug.length || G.xug.length ? [["ug", `PROPOSED ${KV} ${cabTxt(S.cfg.ugCable)} UG CABLE (DASHED) - MAGENTA`]] : []),
-    ["SP", "SP: SINGLE POLE SUPPORT"], ["DP", "DP / END-DP: DOUBLE POLE (SECTION / END)"], ["TP", "TP: TRI POLE (TURN)"], ["FP", "4P: FOUR POLE (SHARP TURN / TAPPING)"],
+    ["SP", "SP: SINGLE POLE SUPPORT"], ["DP", "DP / END-DP: DOUBLE POLE (SECTION / END)"], ["TP", "TP: TRI POLE (TURN)"], ["FP", "4P: FOUR POLE (SHARP TURN / TAPPING)"], ...(G.poles.some(p => p.t === "TO") ? [["TO", "T-OFF: SINGLE POLE T-OFF (11 KV LINE TURN)"]] : []),
     ...(G.poles.some(p => p.t === "CE") ? [["CE", "CE-DP: CABLE EXPOSURE (RISER) DOUBLE POLE"]] : []), ["stay", "STAY - YELLOW"], ["x", "CROSSING - ORANGE"]];
   const TW = Math.max(blocks * colW * H, 62 * H), TH = (Math.min(rows, RPB) + 2) * rh + (LG.length + 2) * rh * 1.7 + (B.length + 3) * rh * 0.85 + H * 4;
   const m = H * 14; x0 -= m; x1 += m + TW + H * 4; y1 += m; y0 -= m;
@@ -1412,9 +1421,10 @@ function makePDF(S, G, B, paper = "A3") { const ne = !B || !B.length; B = B || [
   const wrap = (s, w, sz = fs, f = "F1") => { s = pdfTxt(s); if (!s) return [""]; const out = []; let cur = "";
     for (const wd of s.split(" ")) { const t = cur ? cur + " " + wd : wd; if (tw(t, sz, f) <= w - 6 || !cur) cur = t; else { out.push(cur); cur = wd; } } out.push(cur); return out; };
   const sy = (pg, t, x, yy, r) => { const o = r * 1.2, P = t === "TP" ? [[0, o], [-o, -o * 0.6], [o, -o * 0.6]] : t === "FP" ? [[-o, -o], [o, -o], [o, o], [-o, o]] : t === "SP" ? [[0, 0]] : [[-o, 0], [o, 0]];
+    if (t === "TO") { pg.circle(x, yy, r, 0, [0, 0, 0], 1); pg.line(x - r * 2.4, yy, x + r * 2.4, yy, 0.9); return; }
     P.forEach(([a, b]) => pg.circle(x + a, yy + b, t === "SP" ? r : r * 0.7, 0, [0, 0, 0], 1)); if (t === "CE") pg.rect(x - r * 2.4, yy - r * 2.4, r * 4.8, r * 4.8, 0.6, COLR.UG_CABLE); };
   const LG = [["oh", `Proposed ${KV} line (overhead), red`], ...(G.ug.length || G.xug.length ? [["ug", `Proposed ${KV} ${cabTxt(S.cfg.ugCable)} UG cable (dashed), magenta`]] : []),
-    ["SP", "SP: single pole support"], ["DP", "DP / END-DP: double pole (section / end)"], ["TP", "TP: tri pole (turn)"], ["FP", "4P: four pole (sharp turn / tapping)"],
+    ["SP", "SP: single pole support"], ["DP", "DP / END-DP: double pole (section / end)"], ["TP", "TP: tri pole (turn)"], ["FP", "4P: four pole (sharp turn / tapping)"], ...(G.poles.some(p => p.t === "TO") ? [["TO", "T-OFF: single pole T-off (11 kV line turn)"]] : []),
     ...(G.poles.some(p => p.t === "CE") ? [["CE", "CE-DP: cable exposure (riser) double pole"]] : []), ["stay", "Stay, yellow"], ["x", "Crossing, orange"], ["no", "Red number = location (pole) no., grey = span (m)"]];
   const legend = (gp, x, y, w, need) => { LG.forEach(([k, t]) => { const ls = wrap(t, w - 44); need && need(ls.length * lh + lh * 0.6); y = need ? curY() : y; const pg = gp(); y -= lh * 1.4; const cx = x + 18, cy = y + fs * 0.3;
     if (k === "oh") pg.line(cx - 14, cy, cx + 14, cy, 1.3, COLR.ROUTE); else if (k === "ug") pg.line(cx - 14, cy, cx + 14, cy, 1, COLR.UG_CABLE, [4, 2]);
@@ -1669,7 +1679,7 @@ function drawRules() { const v = S.v, c = S.cfg, poles = Object.entries(LSN[v]).
   const sel = (k, lab, opts) => `<label class="f">${esc(lab)}<select data-c="${k}">${opts.map(([a, b]) => `<option value="${esc(a)}"${String(c[k]) === String(a) ? " selected" : ""}>${esc(b)}</option>`).join("")}</select></label>`;
   const num = (k, lab, step = 1) => `<label class="f">${esc(lab)}<input data-c="${k}" type="number" step="${step}" min="0" value="${esc(c[k])}"></label>`;
   $("rules").innerHTML = [num("span", "Max span (m)"), num("secEvery", "Har kitne SP ke baad section DP"), num("a1", "SP tak mod (°)"), num("a3", "TP tak mod (°), usse zyada 4P"),
-    sel("spPole", "SP ka pole", poles), sel("dpPole", "DP ka pole", poles), sel("tpPole", "TP ka pole", poles), sel("fpPole", "4P ka pole", poles), sel("endPole", "END-DP ka pole", poles), sel("cePole", "CE-DP (riser) ka pole", poles),
+    sel("spPole", "SP ka pole", poles), sel("dpPole", "DP ka pole", poles), ...(v === "11" ? [sel("toTurn", "11 KV mod / turn par", [["1", "T-OFF (single pole), TP/4P nahi"], ["0", "TP / 4P (purana tarika)"]]), sel("toPole", "T-OFF ka pole", poles)] : []), sel("tpPole", "TP ka pole", poles), sel("fpPole", "4P ka pole", poles), sel("endPole", "END-DP ka pole", poles), sel("cePole", "CE-DP (riser) ka pole", poles),
     sel("crossPole", "NH crossing (OH) ke DP ka pole", poles.concat([["same", "Wahi jo DP ka"]])), num("dpStay", "Section DP par stay (No.)"),
     sel("cond", "Conductor", CONDS[v].map(k => [k, SIR[k][0]])), num("wast", "Conductor wastage (%)"), num("sleeves", "Jointing sleeves (khali = 3 per 5 km)"), num("tree", "Ped ki chhatai (km)", 0.1),
     sel("ugCable", "UG cable", CABLES[v].map(k => [k, SIR[k][0]])), sel("ugCkt", "UG circuit", [["1", "Single (1 cable)"], ["2", "Double (2 cable)"]]),
@@ -1686,7 +1696,7 @@ $("bOvrReset").onclick = () => { S.ovr = {}; update(); };
 function drawLC() { const v = S.v, gps = !!G.o;
   $("ra1").textContent = S.cfg.a1; $("ra3").textContent = S.cfg.a3; $("rse").textContent = S.cfg.secEvery;
   if (!G.poles.length) { $("lcTab").innerHTML = "<tr><td>Kam se kam 2 point chahiye.</td></tr>"; return; }
-  const tOpt = t => ["SP", "DP", "TP", "FP", "END", "CE", "EX"].map(k => `<option value="${k}"${k === t ? " selected" : ""}>${TS[k]}</option>`).join("");
+  const tOpt = t => (v === "11" ? ["SP", "TO"] : ["SP"]).concat(["DP", "TP", "FP", "END", "CE", "EX"]).map(k => `<option value="${k}"${k === t ? " selected" : ""}>${TS[k]}</option>`).join("");
   const pOpt = p => Object.entries(LSN[v]).map(([k, n]) => `<option value="${k}"${k === p ? " selected" : ""}>${esc(n)}</option>`).join("");
   $("lcTab").innerHTML = `<thead><tr><th>Loc</th><th>CH (m)</th><th>Span (m)</th><th>Mod (°)</th><th>Support</th><th>Pole</th>${gps ? "<th>Lat</th><th>Long</th>" : ""}<th>Remarks</th></tr></thead><tbody>` +
     G.poles.map((p, i) => { const sp = G.spans.find(x => x.i === i - 1);
@@ -1695,7 +1705,7 @@ function drawLC() { const v = S.v, gps = !!G.o;
       ${gps ? `<td class="n">${p.lat.toFixed(6)}</td><td class="n">${p.lon.toFixed(6)}</td>` : ""}<td>${esc(remarks(G, i))}</td></tr>`; }).join("") + "</tbody>"; }
 
 /* ---------- sketch ---------- */
-const COL = {SP: "var(--ink)", DP: "var(--ink)", TP: "var(--ink)", FP: "var(--ink)", END: "var(--ink)", CE: "var(--mg)", EX: "var(--mu)"};
+const COL = {TO: "var(--ink)", SP: "var(--ink)", DP: "var(--ink)", TP: "var(--ink)", FP: "var(--ink)", END: "var(--ink)", CE: "var(--mg)", EX: "var(--mu)"};
 function drawSketch() { const s = $("svg"), W = s.clientWidth, H = s.clientHeight; $("figEm").hidden = S.pts.length > 0 || mapV === "map";
   if (!W || G.P.length < 1) { s.innerHTML = ""; return; }
   const P = G.P, xs = P.map(p => p.x), ys = P.map(p => p.y), pad = W < 520 ? 34 : 56;
