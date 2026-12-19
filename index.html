@@ -861,6 +861,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
 <div class="modal" id="modal" hidden><div class="card"><p id="mText" style="margin-top:0"></p><div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" id="mNo">Nahi</button><button class="btn p" id="mYes">Haan</button></div></div></div>
 <div class="modal" id="pdfM" hidden><div class="card"><h2 style="margin-top:0">Line chart PDF</h2>
  <p class="note" style="margin:0 0 6px">Kis sheet par print karna hai? (Landscape)</p><div class="seg" id="pdfSz"><button data-v="A4">A4</button><button data-v="A3">A3</button><button data-v="A2">A2</button></div>
+ <p class="note" style="margin:12px 0 6px">Estimate bhi daalna hai? (pole ki ginti, material, rate)</p><div class="seg" id="pdfEst"><button data-v="1">Haan, estimate ke saath</button><button data-v="0">Nahi, sirf line chart</button></div>
  <p class="note">Sheet 1: poori line drawing, poles, span, mod, crossing, UG cable, legend aur title block. Sheet 2 se: har pole ki chainage, span, mod, pole, remarks aur material summary. Print me "Actual size / 100%" aur wahi paper size chuno.</p>
  <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" id="pdfNo" type="button">Band karo</button><button class="btn p" id="pdfGo" type="button">PDF download</button></div></div></div>
 <div class="toast" id="toast" hidden></div>
@@ -1278,7 +1279,7 @@ function lineSheet(S, G) { const v = S.v, c = S.cfg, gps = !!G.o, s = SH(`Line C
   return s; }
 
 /* ===== DXF (AutoCAD R12) ===== */
-function makeDXF(S, G, B, R) { /* R = array: PDF ke liye har line/text yahan bhi record hota hai */
+function makeDXF(S, G, B, R) { B = B || []; /* B khali = sirf line chart, estimate nahi (PRATIK 19-Dec) */ /* R = array: PDF ke liye har line/text yahan bhi record hota hai */
   const E = [], f = n => (+n).toFixed(3), v = S.v, M = S.meta, KV = v + " KV";
   const LAY = {ROUTE: 1, UG_CABLE: 6, POLES: 7, POLE_NO: 1, SPAN: 8, SCHEDULE: 7, LEGEND: 7, BOM: 7, STAY: 2, CROSSING: 30, TEXT: 7, BORDER: 7, LANDMARK: 3};
   const line = (l, a, b, c, d, dash) => (R && R.push({k: "l", l, p: [a, b, c, d], dash}), E.push(`0\nLINE\n8\n${l}\n${dash ? "6\nDASHED\n" : ""}10\n${f(a)}\n20\n${f(b)}\n30\n0\n11\n${f(c)}\n21\n${f(d)}\n31\n0`));
@@ -1359,7 +1360,7 @@ function makeDXF(S, G, B, R) { /* R = array: PDF ke liye har line/text yahan bhi
       else if (g[0] === "stay") stay(x - H * 1.5, y, 0); else if (g[0] === "x") { line("CROSSING", x - H * 2.2, y + H * 0.5, x + H * 2.2, y + H * 0.5); line("CROSSING", x - H * 2.2, y - H * 0.5, x + H * 2.2, y - H * 0.5); }
       else sym(g[0], x, y, H * 0.55);
       text("LEGEND", g[1], tx + H * 8, y - H * 0.35, H * 0.72, 0, 0); yb -= rh * 1.7; });
-    yb -= rh * 0.6; text("BOM", "MATERIAL / ESTIMATE SUMMARY", tx, yb, H * 1.1, 0, 0); yb -= rh;
+    yb -= rh * 0.6; if (B.length) text("BOM", "MATERIAL / ESTIMATE SUMMARY", tx, yb, H * 1.1, 0, 0); yb -= rh;
     B.forEach((r, i) => { text("BOM", (i + 1) + ". " + r[0], tx, yb, H * 0.7, 0, 0); text("BOM", r[1], tx + H * 50, yb, H * 0.7, 0, 0); yb -= rh * 0.85; }); }
   [[x0, Y0, x1, Y0], [x1, Y0, x1, y1], [x1, y1, x0, y1], [x0, y1, x0, Y0], [x0, y0, x1, y0]].forEach(w => line("BORDER", ...w));
   const nX = x1 - H * 6, nY = y1 - H * 8; line("TEXT", nX, nY - H * 3, nX, nY + H * 3); line("TEXT", nX, nY + H * 3, nX - H, nY + H * 1.2); line("TEXT", nX, nY + H * 3, nX + H, nY + H * 1.2); text("TEXT", "N", nX, nY + H * 4.5, H * 1.4);
@@ -1390,7 +1391,7 @@ const HW = {F1: "278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278
 for (const k in HW) HW[k] = HW[k].split(",").map(Number);
 const pdfTxt = s => String(s ?? "").replace(/[^\x20-\x7E°]/g, "").replace(/\s+/g, " ").trim();
 const tw = (s, sz, f = "F1") => { let w = 0; for (const ch of s) { const c = ch.charCodeAt(0); w += c === 176 ? 400 : (HW[f][c - 32] || 556); } return w * sz / 1000; };
-function makePDF(S, G, B, paper = "A3") {
+function makePDF(S, G, B, paper = "A3") { const ne = !B || !B.length; B = B || [];
   const [PW, PH] = PAPER[paper] || PAPER.A3, v = S.v, M = S.meta, KV = v + " KV", K = PW / PAPER.A4[0], gps = !!G.o, pages = [];
   const n = x => (Math.round(x * 100) / 100).toString(), esc = s => s.replace(/[\\()]/g, "\\$&").replace(/°/g, "\\260");
   const rgb = c => c.map(n).join(" ");
@@ -1448,10 +1449,10 @@ function makePDF(S, G, B, paper = "A3") {
     const ln = (a, b, f) => { const ls = wrap(a, w - 46); ls.forEach((t, j) => { y -= lh; p1.text(t, x, y, fs, {f}); if (!j && b != null) p1.text(b, x + w, y, fs, {f, al: "r"}); }); };
     ln(`Route length (OH ${r2(G.oh / 1000)} + UG ${r2((G.ugm + G.xug.reduce((s, q) => s + q.len, 0)) / 1000)} km)`, r2((G.oh + G.ugm) / 1000) + " km", "F2");
     ln("Max span", S.cfg.span + " m");
-    for (const k in cnt) ln(k, cnt[k]); ln("Total supports", G.poles.filter(p => p.t !== "EX").length, "F2");
+    if (!ne) { for (const k in cnt) ln(k, cnt[k]); ln("Total supports", G.poles.filter(p => p.t !== "EX").length, "F2"); }
     const nx = G.P.filter(q => noPole(q.tag) && q.tag !== "LM").length; if (nx) ln("Crossings", nx); ln("Guarding spans", G.guard);
-    ln("Estimate (say)", (B.find(r => /ESTIMATE COST/.test(r[0])) || ["", ""])[1].replace(/\d{4,}/, d => d.slice(0, -3).replace(/\B(?=(\d{2})+(?!\d))/g, ",") + "," + d.slice(-3)));
-    y -= lh * 0.8; wrap("Pole-wise poori details (chainage, span, mod, pole, remarks), legend aur material summary: Sheet 2 se aage.", w, fs * 0.9).forEach(t => { y -= lh; p1.text(t, x, y, fs * 0.9, {c: [0.35, 0.35, 0.35]}); }); }
+    if (!ne) ln("Estimate (say)", (B.find(r => /ESTIMATE COST/.test(r[0])) || ["", ""])[1].replace(/\d{4,}/, d => d.slice(0, -3).replace(/\B(?=(\d{2})+(?!\d))/g, ",") + "," + d.slice(-3)));
+    y -= lh * 0.8; wrap(ne ? "Pole-wise poori details (chainage, span, mod, pole, remarks) aur legend: Sheet 2 se aage." : "Pole-wise poori details (chainage, span, mod, pole, remarks), legend aur material summary: Sheet 2 se aage.", w, fs * 0.9).forEach(t => { y -= lh; p1.text(t, x, y, fs * 0.9, {c: [0.35, 0.35, 0.35]}); }); }
   { const sw = (PW - 2 * mg) * 0.36, tx = mg + 10, sx = PW - mg - sw; let y = mg + tbH - lh * 1.5;
     p1.text("MADHYANCHAL VIDYUT VITRAN NIGAM LTD.", tx, y, fs * 1.5, {f: "F2"}); p1.text((M.div || "") + (M.sdiv ? " / " + M.sdiv : ""), tx + tw("MADHYANCHAL VIDYUT VITRAN NIGAM LTD.", fs * 1.5, "F2") + 14, y, fs);
     y -= lh * 1.35; p1.text(`${KV} LINE CHART / ROUTE SURVEY SKETCH: ${M.name || ""}` + (M.mode === "gps" ? " (from GPS, approx. to scale)" : " (not to scale)"), tx, y, fs * 1.2, {f: "F2", c: COLR.ROUTE});
@@ -1484,21 +1485,20 @@ function makePDF(S, G, B, paper = "A3") {
     pg.line(L, y - h, Rt, y - h, 0.3, [0.6, 0.6, 0.6]); y -= h; });
   pg.rect(L, y, Rt - L, 0, 0.6);
   // summary, legend, material
-  const need = h => { if (y - h < bot) newPage("SUMMARY / LEGEND / MATERIAL"); };
+  const need = h => { if (y - h < bot) newPage(ne ? "SUMMARY / LEGEND" : "SUMMARY / LEGEND / MATERIAL"); };
   const head = t => { need(lh * 4); y -= lh * 1.6; pg.text(t, L + 2, y, fs * 1.2, {f: "F2"}); y -= lh * 0.6; pg.line(L, y, L + 220 * K ** 0.35, y, 0.8); y -= lh * 0.4; };
   const row = (a, b, f) => { const ls = wrap(a, (Rt - L) * 0.62); need(ls.length * lh + 2); ls.forEach((t, j) => { y -= lh; pg.text(t, L + 4, y, fs, {f}); if (!j && b != null) pg.text(b, L + (Rt - L) * 0.66, y, fs, {f}); }); y -= 2; };
   head("SUMMARY");
   row(`Route: OH ${r2(G.oh / 1000)} km, UG ${r2(G.ugm / 1000)} km, total ${r2(G.total / 1000)} km. Max span ${S.cfg.span} m. Deviation = angle between back and ahead spans.`);
-  for (const k in cnt) row(k, cnt[k] + " No.");
-  row("Total supports", G.poles.filter(p => p.t !== "EX").length + " No.", "F2");
+  if (!ne) { for (const k in cnt) row(k, cnt[k] + " No."); row("Total supports", G.poles.filter(p => p.t !== "EX").length + " No.", "F2"); }
   G.ug.forEach((u, i) => row(`UG section ${i + 1}: chainage ${Math.round(u.a)} to ${Math.round(u.b)} m (${u.m === "H" ? "HDD" : "trench"})`, Math.round(u.b - u.a) + " m"));
   G.xug.forEach(x => row(`${TAGN[x.tag]} at CH ${Math.round(x.ch)} m: UG cable by HDD`, x.len + " m"));
   G.P.forEach(q => { if (noPole(q.tag) && q.tag !== "LM") row(`${TAGN[q.tag]}${q.nm ? " - " + q.nm : ""} at CH ${Math.round(q.ch)} m`, XK[q.tag] && xUG(S.cfg, q.tag) ? "UG cable by HDD" : "Guarding"); });
   row("Guarding spans", String(G.guard));
   head("KEY (LEGEND)");
   curY = () => y; setY = q => y = q; legend(() => pg, L + 4, y, Rt - L, need); y = curY();
-  head("MATERIAL / ESTIMATE SUMMARY");
-  B.forEach((r, i) => row((i + 1) + ". " + r[0], r[1], i >= B.length - 2 ? "F2" : "F1"));
+  if (!ne) { head("MATERIAL / ESTIMATE SUMMARY");
+  B.forEach((r, i) => row((i + 1) + ". " + r[0], r[1], i >= B.length - 2 ? "F2" : "F1")); }
   y -= lh; row("WORK: " + (M.work || autoWork(S, G)));
   // sheet numbers + paper note on every page
   const N = pages.length;
@@ -1764,7 +1764,7 @@ function nameFrom(j, k) { const a = j.address || {}, nd = j.namedetails || {}, r
 
 /* map banao */
 function initMap() { if (MAP || !LF) return;
-  MAP = LF.map("map", {zoomControl: false, preferCanvas: true, attributionControl: true}).setView([27.13, 81.96], 11);
+  MAP = LF.map("map", {zoomControl: false, preferCanvas: true, attributionControl: true, maxZoom: 20}).setView([27.13, 81.96], 11);
   LF.control.zoom({position: "bottomright"}).addTo(MAP); MAP.attributionControl.setPrefix("");
   ["trk", "line", "pole", "pts", "me", "tmp"].forEach(k => mL[k] = LF.layerGroup().addTo(MAP));
   setLay(lay);
@@ -1775,13 +1775,15 @@ function initMap() { if (MAP || !LF) return;
       p.nm = v; delete p.an; if (S.trk) S.trk.ed = 1; MAP.closePopup(); update(); toast("Naam badal diya."); }); });
   new ResizeObserver(() => MAP && MAP.invalidateSize()).observe($("fig")); }
 const TL = {
-  sat: [["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {maxZoom: 21, maxNativeZoom: 19, attribution: "Imagery &copy; Esri"}],
-    ["https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}", {maxZoom: 21, maxNativeZoom: 19, opacity: .8}],
-    ["https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}", {maxZoom: 21, maxNativeZoom: 19}]],
-  str: [["https://tile.openstreetmap.org/{z}/{x}/{y}.png", {maxZoom: 21, maxNativeZoom: 19, attribution: "&copy; OpenStreetMap"}]]};
+  /* PRATIK 19-Dec: gaon me satellite tasveer zoom 18 se aage nahi milti, isliye 18 tak asli, aage badi karke */
+  sat: [["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {maxZoom: 20, maxNativeZoom: 18, attribution: "Imagery &copy; Esri"}],
+    ["https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}", {maxZoom: 20, maxNativeZoom: 18, opacity: .8}],
+    ["https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}", {maxZoom: 20, maxNativeZoom: 18}]],
+  str: [["https://tile.openstreetmap.org/{z}/{x}/{y}.png", {maxZoom: 20, maxNativeZoom: 19, attribution: "&copy; OpenStreetMap"}]]};
+let tErr = 0;
 let tlOn = [];
 function setLay(k) { lay = TL[k] ? k : "sat"; try { localStorage.setItem("lsLay", lay); } catch (e) {}
-  if (!MAP) return; tlOn.forEach(t => MAP.removeLayer(t)); tlOn = TL[lay].map(([u, o]) => LF.tileLayer(u, o).addTo(MAP)); tlOn.forEach(t => t.bringToBack());
+  if (!MAP) return; tlOn.forEach(t => MAP.removeLayer(t)); tErr = 0; tlOn = TL[lay].map(([u, o], j) => { const t = LF.tileLayer(u, o).addTo(MAP); if (!j) t.on("tileerror", () => { if (++tErr === 8) toast(lay === "sat" ? "Map ki kuch tasveerein nahi aayin (internet kamzor?). 'Sadak' map dabakar dekho." : "Map ki kuch tasveerein nahi aayin. Internet check karo."); }); return t; }); tlOn.forEach(t => t.bringToBack());
   $("mLay").textContent = lay === "sat" ? "Sadak" : "Satellite"; }
 
 /* Sketch / Map */
@@ -1878,7 +1880,7 @@ $("mAdd").onclick = () => { if (!tmp) return; if (rec) return toast("Pehle GPS r
   resetForm(); update(); toast(`Point ${at + 1} joda: ${PTS[p.k].n}${p.nm ? " · " + p.nm : ""}. Agla point tap karo.`); };
 $("mGo").onclick = () => { const q = parseAny($("mCo").value); if (!q) return toast("Coordinate samajh nahi aaya. Jaise: 26.84671, 80.94620 ya Google Maps ka link.");
   if (!LF) return toast("Map load nahi hua. Internet ke saath GitHub Pages wala link kholo.");
-  wantPick(() => { pickAt(q.lat, q.lon); MAP.setView([q.lat, q.lon], 17); fitDone = 1; $("mCo").value = ""; $("fig").scrollIntoView({behavior: "smooth", block: "start"}); }); };
+  wantPick(() => { pickAt(q.lat, q.lon); MAP.setView([q.lat, q.lon], 18); fitDone = 1; $("mCo").value = ""; $("fig").scrollIntoView({behavior: "smooth", block: "start"}); }); };
 $("mCo").addEventListener("keydown", e => { if (e.key === "Enter") $("mGo").click(); });
 $("mAuto").checked = autoNm; $("mAuto").onchange = () => { autoNm = $("mAuto").checked; try { localStorage.setItem("lsAutoNm", autoNm ? "1" : "0"); } catch (e) {} };
 
@@ -1936,14 +1938,18 @@ async function saveFile(name, data, mime, okMsg) {
   try { const blob = data instanceof Blob ? data : new Blob([data], {type: mime}), u = URL.createObjectURL(blob), a = document.createElement("a"); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); toast(okMsg); }
   catch (e) { toast("Is view me download nahi hota. GitHub Pages wale link se kholo."); } }
 const fname = ext => ((S.meta.name || S.v + "kV line").replace(/[^\w\- ]+/g, "").trim().replace(/\s+/g, "_") || "line") + "_" + S.v + "kV." + ext;
-$("bDxf").onclick = () => { if (G.poles.length < 2) return toast("Drawing ke liye kam se kam 2 point chahiye."); saveFile(fname("dxf"), makeDXF(S, G, dxfSummary(S, G, A, X)), "application/dxf", "DXF save ho gayi. AutoCAD me kholo."); };
+$("bDxf").onclick = () => { if (G.poles.length < 2) return toast("Drawing ke liye kam se kam 2 point chahiye.");
+  const go = est => saveFile(est ? fname("dxf") : fname("dxf").replace(/\.dxf$/, "_LineChart.dxf"), makeDXF(S, G, est ? dxfSummary(S, G, A, X) : null), "application/dxf", est ? "DXF (estimate ke saath) save ho gayi. AutoCAD me kholo." : "DXF (sirf line chart) save ho gayi. AutoCAD me kholo.");
+  ask("AutoCAD drawing me estimate bhi daalna hai (pole ki ginti, material aur rate)? Haan = estimate ke saath, Nahi = sirf line chart.", () => go(1), () => go(0)); };
 /* Line chart PDF: A4 / A3 / A2 (PRATIK 9-Dec-2026) */
 let pdfSz = "A3"; try { pdfSz = localStorage.getItem("lsPdfSz") || "A3"; } catch (e) {} setSeg("pdfSz", pdfSz);
 $("pdfSz").onclick = e => { const b = e.target.closest("button"); if (!b) return; pdfSz = b.dataset.v; setSeg("pdfSz", pdfSz); };
-$("bPdf").onclick = () => { if (G.poles.length < 2) return toast("Line chart ke liye kam se kam 2 point chahiye."); setSeg("pdfSz", pdfSz); $("pdfM").hidden = false; };
+let pdfEst = "1"; try { pdfEst = localStorage.getItem("lsPdfEst") || "1"; } catch (e) {}
+$("pdfEst").onclick = e => { const b = e.target.closest("button"); if (!b) return; pdfEst = b.dataset.v; setSeg("pdfEst", pdfEst); };
+$("bPdf").onclick = () => { if (G.poles.length < 2) return toast("Line chart ke liye kam se kam 2 point chahiye."); setSeg("pdfSz", pdfSz); setSeg("pdfEst", pdfEst); $("pdfM").hidden = false; };
 $("pdfNo").onclick = () => $("pdfM").hidden = true;
-$("pdfGo").onclick = () => { $("pdfM").hidden = true; try { localStorage.setItem("lsPdfSz", pdfSz); } catch (e) {}
-  try { const u = makePDF(S, G, dxfSummary(S, G, A, X), pdfSz); saveFile(fname("pdf").replace(/\.pdf$/, "_LineChart_" + pdfSz + ".pdf"), new Blob([u], {type: "application/pdf"}), "", `Line chart PDF (${pdfSz}) save ho gayi.`); }
+$("pdfGo").onclick = () => { $("pdfM").hidden = true; try { localStorage.setItem("lsPdfSz", pdfSz); localStorage.setItem("lsPdfEst", pdfEst); } catch (e) {} const est = pdfEst !== "0";
+  try { const u = makePDF(S, G, est ? dxfSummary(S, G, A, X) : null, pdfSz); saveFile(fname("pdf").replace(/\.pdf$/, "_LineChart_" + pdfSz + (est ? "" : "_bina_estimate") + ".pdf"), new Blob([u], {type: "application/pdf"}), "", `Line chart PDF (${pdfSz}${est ? ", estimate ke saath" : ", sirf line chart"}) save ho gayi.`); }
   catch (e) { toast("PDF nahi bani: " + (e && e.message || e)); } };
 $("bSave").onclick = () => saveFile(fname("json"), JSON.stringify(S, null, 1), "application/json", "Survey save ho gaya.");
 $("fLoad").onchange = async e => { const f = e.target.files[0]; e.target.value = ""; if (!f) return;
