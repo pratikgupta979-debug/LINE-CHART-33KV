@@ -1315,7 +1315,8 @@ function makeDXF(S, G, B, R) { B = B || []; /* B khali = sirf line chart, estima
   const E = [], f = n => (+n).toFixed(3), v = S.v, M = S.meta, KV = v + " KV";
   const wrapT = (s, n) => { const out = []; let cur = ""; for (const w of String(s).split(/\s+/)) { if (cur && (cur + " " + w).length > n) { out.push(cur); cur = w; } else cur = cur ? cur + " " + w : w; } if (cur) out.push(cur); return out.slice(0, 3); };
   const LAY = {REMARK: 5, EXISTING: 8, ROUTE: 1, UG_CABLE: 6, POLES: 7, POLE_NO: 1, SPAN: 8, SCHEDULE: 7, LEGEND: 7, BOM: 7, STAY: 2, CROSSING: 30, TEXT: 7, BORDER: 7, LANDMARK: 3};
-  const line = (l, a, b, c, d, dash) => (R && R.push({k: "l", l, p: [a, b, c, d], dash}), E.push(`0\nLINE\n8\n${l}\n${dash ? "6\nDASHED\n" : ""}10\n${f(a)}\n20\n${f(b)}\n30\n0\n11\n${f(c)}\n21\n${f(d)}\n31\n0`));
+  const SEG = [], LQ = []; let obOn = 1; /* PRATIK 19-Dec: labels ek dusre par na chadhein */
+  const line = (l, a, b, c, d, dash) => (obOn && SEG.push([a, b, c, d]), R && R.push({k: "l", l, p: [a, b, c, d], dash}), E.push(`0\nLINE\n8\n${l}\n${dash ? "6\nDASHED\n" : ""}10\n${f(a)}\n20\n${f(b)}\n30\n0\n11\n${f(c)}\n21\n${f(d)}\n31\n0`));
   const circ = (l, x, y, r) => (R && R.push({k: "c", l, x, y, r}), E.push(`0\nCIRCLE\n8\n${l}\n10\n${f(x)}\n20\n${f(y)}\n30\n0\n40\n${f(r)}`));
   const clean = s => String(s).replace(/[^\x20-\x7E]/g, "").replace(/\s+/g, " ").trim();
   const text = (l, s, x, y, h, rot = 0, al = 1) => { s = clean(s); if (!s) return; R && R.push({k: "t", l, s, x, y, h, rot, al});
@@ -1340,18 +1341,19 @@ function makeDXF(S, G, B, R) { B = B || []; /* B khali = sirf line chart, estima
     if (isExGap(G, a, b)) continue; if (a.run !== b.run || (sp && sp.xu)) dbl(a, b, H * 0.4); else line("ROUTE", a.x, a.y, b.x, b.y); }
   (G.ex || []).forEach(e => { const Q = exPts(G, e); for (let k = 0; k < Q.length - 1; k++) line("EXISTING", Q[k].x, Q[k].y, Q[k + 1].x, Q[k + 1].y);
     const m = Q[Math.floor((Q.length - 1) / 2)], n2 = Q[Math.floor((Q.length - 1) / 2) + 1] || m, an = Math.atan2(n2.y - m.y, n2.x - m.x); let ra = an * 180 / Math.PI; if (ra > 90) ra -= 180; if (ra < -90) ra += 180;
-    text("EXISTING", `EXISTING ${KV} LINE - ${Math.round(e.b - e.a)} M${e.sc ? " (NOT TO SCALE)" : ""}`, (m.x + n2.x) / 2 + Math.sin(an) * H * 2.5, (m.y + n2.y) / 2 - Math.cos(an) * H * 2.5, H * 0.8, ra); });
+    LQ.push({p: 3, l: "EXISTING", t: [`EXISTING ${KV} LINE - ${Math.round(e.b - e.a)} M`].concat(e.sc ? ["(NOT TO SCALE)"] : []), x: (m.x + n2.x) / 2, y: (m.y + n2.y) / 2, h: H * 0.8, d: [Math.sin(an), -Math.cos(an)]}); });
   if (G.poles.length && G.ug.length) { const ugA = G.ug.find(u => u.a < 0.5), ugB = G.ug.find(u => Math.abs(u.b - G.total) < 0.5);
     if (ugA && G.poles[0].ch > 0.5) dbl(P[0], G.poles[0], H * 0.4); if (ugB && G.poles[G.poles.length - 1].ch < G.total - 0.5) dbl(G.poles[G.poles.length - 1], P[P.length - 1], H * 0.4); }
   G.ug.forEach(u => { const a = P[u.ia], b = P[u.ib], mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, an = Math.atan2(b.y - a.y, b.x - a.x); let ra = an * 180 / Math.PI; if (ra > 90) ra -= 180; if (ra < -90) ra += 180;
-    text("UG_CABLE", `${KV} ${cabTxt(S.cfg.ugCable)} UG CABLE ${u.m === "H" ? "BY HDD" : "IN TRENCH"} - ${Math.round(u.b - u.a)} M`, mx + Math.sin(an) * H * 3, my - Math.cos(an) * H * 3, H * 0.75, ra); });
+    LQ.push({p: 3, l: "UG_CABLE", t: [`${KV} ${cabTxt(S.cfg.ugCable)} UG CABLE`, `${u.m === "H" ? "BY HDD" : "IN TRENCH"} - ${Math.round(u.b - u.a)} M`], x: mx, y: my, h: H * 0.75, d: [Math.sin(an), -Math.cos(an)]}); });
   // poles + labels
   let lx = -1e9, ly = -1e9;
   G.poles.forEach((pl, i) => { const nb = G.poles[i + 1] || G.poles[i - 1] || pl, a = Math.atan2(nb.y - pl.y, nb.x - pl.x) * (G.poles[i + 1] ? 1 : 1), nx = -Math.sin(a), ny = Math.cos(a);
     sym(pl.t, pl.x, pl.y, pr, a);
-    if (pl.t !== "SP" || Math.hypot(pl.x - lx, pl.y - ly) > H * 4.5 || i === G.poles.length - 1) { text("POLE_NO", pl.no + (pl.t !== "SP" ? " " + TS[pl.t] : ""), pl.x + nx * H * 2.4, pl.y + ny * H * 2.4, H * 0.9); lx = pl.x; ly = pl.y; } });
+    const must = pl.t !== "SP" || i === 0 || i === G.poles.length - 1;
+    if (must || Math.hypot(pl.x - lx, pl.y - ly) > H * 3) { LQ.push({p: must ? 4 : 6, l: "POLE_NO", t: [pl.no + (pl.t !== "SP" ? " " + TS[pl.t] : "")], x: pl.x, y: pl.y, h: H * 0.9, d: [nx, ny], opt: !must, rs: must ? null : [1.3, 2, 2.8]}); lx = pl.x; ly = pl.y; } });
   G.spans.forEach(sp => { const a = G.poles[sp.i], b = G.poles[sp.i + 1], an = Math.atan2(b.y - a.y, b.x - a.x); let ra = an * 180 / Math.PI; if (ra > 90) ra -= 180; if (ra < -90) ra += 180;
-    if (sp.len > H * 4.5) text("SPAN", Math.round(sp.len) + " M", (a.x + b.x) / 2 + Math.sin(an) * H * 1.3, (a.y + b.y) / 2 - Math.cos(an) * H * 1.3, H * 0.7, ra); });
+    if (sp.len > H * 4.5) LQ.push({p: 7, l: "SPAN", span: 1, t: [Math.round(sp.len) + " M"], x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, h: H * 0.7, d: [Math.sin(an), -Math.cos(an)], ra, opt: 1}); });
   // stays (END back, TP/4P both sides, DP section along line)
   const stay = (x, y, a) => { const L = H * 3, ex = x + L * Math.cos(a), ey = y + L * Math.sin(a); line("STAY", x, y, ex, ey); line("STAY", ex - H * 0.6 * Math.sin(a), ey + H * 0.6 * Math.cos(a), ex + H * 0.6 * Math.sin(a), ey - H * 0.6 * Math.cos(a)); };
   G.poles.forEach((p, i) => { const pv = G.poles[i - 1], nx = G.poles[i + 1], same = q => q && q.run === p.run;
@@ -1362,21 +1364,40 @@ function makeDXF(S, G, B, R) { B = B || []; /* B khali = sirf line chart, estima
   P.forEach(q => { if (!noPole(q.tag)) return;
     let best = null; G.spans.forEach(s => { const a = G.poles[s.i], b = G.poles[s.i + 1], dx = b.x - a.x, dy = b.y - a.y, l2 = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((q.x - a.x) * dx + (q.y - a.y) * dy) / l2)), px = a.x + t * dx, py = a.y + t * dy, dd = Math.hypot(q.x - px, q.y - py); if (!best || dd < best.dd) best = {dd, ang: Math.atan2(dy, dx)}; });
     const dir = best ? best.ang : 0;
-    if (q.tag === "LM") { circ("LANDMARK", q.x, q.y, pr * 1.4); text("TEXT", q.nm || "LANDMARK", q.x + H * 1.5, q.y + H * 1.5, H * 0.8, 0, 0); return; }
+    if (q.tag === "LM") { circ("LANDMARK", q.x, q.y, pr * 1.4); LQ.push({p: 2, l: "LANDMARK", t: wrapT(q.nm || "LANDMARK", 24), x: q.x, y: q.y, h: H * 0.8, d: [-Math.sin(dir), Math.cos(dir)]}); return; }
     const a = dir + Math.PI / 2, len = H * 6, gap = q.tag === "XRL" ? H * 0.8 : H * 1.6, cx = Math.cos(a), cy = Math.sin(a), nx = Math.cos(dir), ny = Math.sin(dir);
     for (const o of [-gap, gap]) line("CROSSING", q.x + nx * o - cx * len, q.y + ny * o - cy * len, q.x + nx * o + cx * len, q.y + ny * o + cy * len);
     if (q.tag === "XRL") for (let k = -5; k <= 5; k++) line("CROSSING", q.x - nx * gap * 1.6 + cx * k * H, q.y - ny * gap * 1.6 + cy * k * H, q.x + nx * gap * 1.6 + cx * k * H, q.y + ny * gap * 1.6 + cy * k * H);
     const ug = XK[q.tag] && xUG(S.cfg, q.tag);
-    text("CROSSING", TAGN[q.tag].toUpperCase() + (q.nm ? " - " + q.nm : "") + "  CH " + Math.round(q.ch) + " M" + (ug ? " (UG CABLE BY HDD)" : " (GUARDING)"), q.x + cx * (len + H * 1.2), q.y + cy * (len + H * 1.2), H * 0.85, 0, 0); });
+    LQ.push({p: 1, l: "CROSSING", t: [TAGN[q.tag].toUpperCase() + (q.nm ? " - " + q.nm : ""), "CH " + Math.round(q.ch) + " M" + (ug ? " (UG CABLE BY HDD)" : " (GUARDING)")], x: q.x, y: q.y, h: H * 0.8, d: [cx, cy], r0: len / H}); });
   // beech ke points ke remark (PRATIK 19-Dec)
   P.forEach((q, i) => { if (!i || i === P.length - 1 || !q.nm || noPole(q.tag)) return;
     const pi = G.poles.findIndex(pl => Math.abs(pl.ch - q.ch) < 0.6), pl = G.poles[pi], nb = pl ? (G.poles[pi + 1] || G.poles[pi - 1] || pl) : (P[i + 1] || P[i - 1]), base = pl || q;
     const a = Math.atan2(nb.y - base.y, nb.x - base.x), nx = Math.sin(a), ny = -Math.cos(a), ls = wrapT(q.nm, 26);
-    ls.forEach((t, k) => text("REMARK", t, base.x + nx * H * (2.4 + k * 0.95), base.y + ny * H * (2.4 + k * 0.95), H * 0.7)); });
+    LQ.push({p: 2, l: "REMARK", t: wrapT(q.nm, 22), x: base.x, y: base.y, h: H * 0.75, d: [nx, ny]}); });
   // start / end labels
   if (P.length) { const s0 = P[0], e0 = P[P.length - 1];
-    text("TEXT", "START: " + (s0.nm || (v === "33" ? "132/33 KV S/S / 33 KV TAPPING POINT" : "33/11 KV S/S / 11 KV TAPPING POLE")), s0.x, s0.y - H * 4, H);
-    text("TEXT", "END: " + (e0.nm || "") + " CH " + Math.round(G.total) + " M", e0.x, e0.y - H * 4, H); }
+    LQ.push({p: 0, l: "TEXT", t: wrapT("START: " + (s0.nm || (v === "33" ? "132/33 KV S/S / 33 KV TAPPING POINT" : "33/11 KV S/S / 11 KV TAPPING POLE")), 32), x: s0.x, y: s0.y, h: H, d: [0, -1]});
+    LQ.push({p: 0, l: "TEXT", t: wrapT("END: " + (e0.nm || "") + " CH " + Math.round(G.total) + " M", 32), x: e0.x, y: e0.y, h: H, d: [0, -1]}); }
+  /* label placement: har label apne point ke sabse paas khaali jagah par; door jaye to patli leader line. Kuch bhi ek dusre par nahi chadhta. */
+  { obOn = 0; const OB = [], hit = b => OB.some(o => b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1]);
+    const ob = (x, y, r) => OB.push([x - r, y - r, x + r, y + r]);
+    SEG.forEach(([a, b, c, d]) => { const L = Math.hypot(c - a, d - b), n = Math.max(1, Math.ceil(L / (H * 0.5))); for (let k = 0; k <= n; k++) ob(a + (c - a) * k / n, b + (d - b) * k / n, H * 0.2); });
+    G.poles.forEach(p => ob(p.x, p.y, pr * 1.8)); P.forEach(q => ob(q.x, q.y, H * 0.4));
+    const tw = (s, hh) => clean(s).length * hh * 0.62;
+    LQ.sort((a, b) => a.p - b.p).forEach(it => { const hh = it.h, lg = hh * 1.25, n = it.t.length;
+      if (it.span) { const w = tw(it.t[0], hh) + hh * 0.4, a = it.ra * Math.PI / 180, ca = Math.abs(Math.cos(a)), sa = Math.abs(Math.sin(a)), bw = (w * ca + hh * sa) / 2, bh = (w * sa + hh * ca) / 2;
+        for (const s of [1.3, -1.3]) { const cx = it.x + it.d[0] * H * s, cy = it.y + it.d[1] * H * s, b = [cx - bw, cy - bh, cx + bw, cy + bh]; if (!hit(b)) { OB.push(b); text(it.l, it.t[0], cx, cy, hh, it.ra); return; } } return; }
+      const w = Math.max(...it.t.map(s => tw(s, hh))) + hh * 0.5, bh = n * lg + hh * 0.3, th0 = Math.atan2(it.d[1], it.d[0]);
+      const rs = (it.rs || [1.4, 2.2, 3.2, 4.5, 6, 8, 10.5, 13.5]).map(r => r + (it.r0 || 0) * 0.6), angs = [0, 1, -1, 2, -2, 3, -3, 4].map(k => th0 + k * Math.PI / 4);
+      let best = null;
+      for (const r of rs) { for (const t of angs) { const c = Math.cos(t), s = Math.sin(t), cx = it.x + c * (r * H + w / 2 * Math.abs(c)), cy = it.y + s * (r * H + bh / 2 * Math.abs(s)), b = [cx - w / 2, cy - bh / 2, cx + w / 2, cy + bh / 2];
+          if (!hit(b)) { best = {cx, cy, b, r}; break; } } if (best) break; }
+      if (!best) { if (it.opt) return; const r = rs[rs.length - 1] + 3, cx = it.x + Math.cos(th0) * (r * H + w / 2), cy = it.y + Math.sin(th0) * (r * H + bh / 2); best = {cx, cy, b: [cx - w / 2, cy - bh / 2, cx + w / 2, cy + bh / 2], r}; }
+      OB.push(best.b);
+      if (best.r > 2.6 + (it.r0 || 0) * 0.6) { const dx = it.x - best.cx, dy = it.y - best.cy, k = Math.min(1, Math.min(Math.abs(dx) > 1e-9 ? (w / 2) / Math.abs(dx) : 1e9, Math.abs(dy) > 1e-9 ? (bh / 2) / Math.abs(dy) : 1e9));
+        line(it.l, best.cx + dx * k, best.cy + dy * k, it.x, it.y); }
+      it.t.forEach((s, k) => text(it.l, s, best.cx, best.cy + bh / 2 - hh * 0.15 - lg * (k + 0.5), hh)); }); }
   if (R) R.routeEnd = R.length;
   // tables
   const gps = !!G.o, rows = G.poles.length, RPB = 30, blocks = Math.max(1, Math.ceil(rows / RPB)), colW = gps ? 78 : 58, rh = H * 1.5;
