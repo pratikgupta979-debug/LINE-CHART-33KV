@@ -1516,7 +1516,7 @@ function makePDF(S, G, B, paper = "A3") { const ne = !B || !B.length; B = B || [
     if (!ne) { for (const k in cnt) ln(k, cnt[k]); ln("Total supports", G.poles.filter(p => p.t !== "EX").length, "F2"); }
     const nx = G.P.filter(q => noPole(q.tag) && q.tag !== "LM").length; if (nx) ln("Crossings", nx); ln("Guarding spans", G.guard);
     if (!ne) ln("Estimate (say)", (B.find(r => /ESTIMATE COST/.test(r[0])) || ["", ""])[1].replace(/\d{4,}/, d => d.slice(0, -3).replace(/\B(?=(\d{2})+(?!\d))/g, ",") + "," + d.slice(-3)));
-    y -= lh * 0.8; wrap(ne ? "Pole-wise poori details (chainage, span, mod, pole, remarks) aur legend: Sheet 2 se aage." : "Pole-wise poori details (chainage, span, mod, pole, remarks), legend aur material summary: Sheet 2 se aage.", w, fs * 0.9).forEach(t => { y -= lh; p1.text(t, x, y, fs * 0.9, {c: [0.35, 0.35, 0.35]}); }); }
+    /* PRATIK 19-Dec: "Pole-wise poori details ... Sheet 2 se aage" wali line hatayi */ }
   { const sw = (PW - 2 * mg) * 0.36, tx = mg + 10, sx = PW - mg - sw; let y = mg + tbH - lh * 1.5;
     p1.text("MADHYANCHAL VIDYUT VITRAN NIGAM LTD.", tx, y, fs * 1.5, {f: "F2"}); p1.text((M.div || "") + (M.sdiv ? " / " + M.sdiv : ""), tx + tw("MADHYANCHAL VIDYUT VITRAN NIGAM LTD.", fs * 1.5, "F2") + 14, y, fs);
     y -= lh * 1.35; p1.text(`${KV} LINE CHART / ROUTE SURVEY SKETCH: ${M.name || ""}` + (M.mode === "gps" ? " (from GPS, approx. to scale)" : " (not to scale)"), tx, y, fs * 1.2, {f: "F2", c: COLR.ROUTE});
